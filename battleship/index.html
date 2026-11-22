@@ -1,0 +1,1975 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Battleship - Naval Combat</title>
+
+<!--
+====================================================
+BATTLESHIP v2.0
+Classic Battleship rules - Single HTML file
+====================================================
+
+LIBRARIES:
+None. Vanilla HTML, CSS, and JavaScript only.
+
+VERSION HISTORY:
+v1.0 - Initial modified Battleship game.
+v2.0 - Classic Battleship rules.
+     - Five traditional ships.
+     - One shot per turn, including after a HIT.
+     - Random computer fleet placement.
+     - Easy and Hard computer opponents.
+     - Improved hunt-and-target AI.
+     - Computer-only gameplay.
+     - Persistent win/loss scoreboard.
+
+PRIVACY:
+Everything runs locally in the browser.
+No accounts, servers, or external data transfers.
+
+====================================================
+-->
+
+<style>
+:root {
+  --bg: #07131e;
+  --panel: #102333;
+  --panel2: #162e40;
+  --border: #29485d;
+  --text: #e9f3f8;
+  --muted: #91aab9;
+  --cyan: #54d9e9;
+  --blue: #2488c9;
+  --red: #f05d70;
+  --green: #62d6a0;
+  --gold: #edc36c;
+  --cell: #193b50;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top, #17364b 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+header {
+  text-align: center;
+  padding: 25px 12px 15px;
+}
+
+.logo {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: var(--cyan);
+  text-shadow: 0 0 20px #54d9e955;
+}
+
+.subtitle {
+  color: var(--muted);
+  letter-spacing: 3px;
+  font-size: .75rem;
+  margin-top: 8px;
+}
+
+.container {
+  max-width: 1250px;
+  margin: auto;
+  padding: 15px;
+}
+
+.panel {
+  background: linear-gradient(145deg, var(--panel), #0b1c29);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 8px 25px #0004;
+}
+
+h2 {
+  color: var(--cyan);
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Buttons */
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  padding: 11px 17px;
+  border-radius: 8px;
+  font-weight: bold;
+  transition: .2s;
+}
+
+.btn:hover {
+  background: #24445a;
+}
+
+.btn.primary {
+  background: var(--blue);
+  border-color: var(--cyan);
+  color: white;
+}
+
+.btn.danger {
+  border-color: #a84858;
+  color: #ff9aaa;
+}
+
+.btn:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+/* Main menu */
+
+#menu {
+  max-width: 650px;
+  margin: 20px auto;
+}
+
+.mode-option {
+  display: block;
+  padding: 15px;
+  margin: 10px 0;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.mode-option input {
+  margin-right: 8px;
+  accent-color: var(--cyan);
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+select {
+  background: var(--panel2);
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px;
+}
+
+/* Status */
+
+.status-bar {
+  text-align: center;
+  padding: 17px;
+  margin-bottom: 18px;
+  background: #102c3e;
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+}
+
+#statusTitle {
+  font-size: 1.45rem;
+  font-weight: bold;
+  color: var(--cyan);
+  margin-bottom: 7px;
+}
+
+#statusMessage {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+#resultBanner {
+  margin: 15px 0;
+  padding: 18px;
+  border: 1px solid var(--gold);
+  background: #3b321d;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: var(--gold);
+}
+
+/* Boards */
+
+.boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.board-panel {
+  min-width: 0;
+}
+
+.board-heading {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.board-heading h3 {
+  color: var(--cyan);
+  margin-bottom: 5px;
+}
+
+.board-heading small {
+  color: var(--muted);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 510px;
+  margin: auto;
+  user-select: none;
+}
+
+.coordinate {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(9px, 1.5vw, 13px);
+  color: var(--muted);
+  font-weight: bold;
+  aspect-ratio: 1;
+}
+
+.cell {
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #31546b;
+  border-radius: 4px;
+  background: var(--cell);
+  color: white;
+  font-size: clamp(10px, 2vw, 19px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.cell:hover:not(:disabled) {
+  background: #285d77;
+  border-color: var(--cyan);
+}
+
+.cell:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.cell.ship {
+  background: #376b76;
+  border-color: #79cbd0;
+}
+
+.cell.hit {
+  background: #702e3b;
+  border-color: var(--red);
+}
+
+.cell.miss {
+  background: #243443;
+  border-color: #637b8c;
+  color: #a9c0cd;
+}
+
+.cell.sunk {
+  background: #922e3c;
+  border-color: #ff7888;
+}
+
+.cell.selected {
+  outline: 3px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.cell .symbol {
+  line-height: 1;
+}
+
+/* Fleet display */
+
+.fleet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.fleet-item {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 10px;
+  font-size: .78rem;
+}
+
+.fleet-item.destroyed {
+  opacity: .45;
+  text-decoration: line-through;
+}
+
+/* Placement */
+
+.placement-controls {
+  margin-top: 20px;
+  text-align: center;
+}
+
+#placementInstruction {
+  color: var(--gold);
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+/* Legend */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 13px;
+  margin-top: 14px;
+  font-size: .8rem;
+  color: var(--muted);
+}
+
+/* Scoreboard */
+
+.scoreboard {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.score-box {
+  min-width: 115px;
+  text-align: center;
+  padding: 13px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.score-number {
+  display: block;
+  font-size: 1.7rem;
+  font-weight: bold;
+  color: var(--cyan);
+  margin-top: 5px;
+}
+
+/* Responsive */
+
+@media (max-width: 750px) {
+  .boards {
+    grid-template-columns: 1fr;
+  }
+
+  .board {
+    max-width: 470px;
+    gap: 2px;
+  }
+
+  .panel {
+    padding: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    padding: 7px;
+  }
+
+  .board {
+    gap: 1px;
+  }
+
+  .cell {
+    border-radius: 2px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">⚓ BATTLESHIP</div>
+  <div class="subtitle">CLASSIC NAVAL COMBAT</div>
+</header>
+
+<main class="container">
+
+<!-- ==============================
+     START MENU
+     ============================== -->
+
+<section id="menu" class="panel">
+
+  <h2>⚔️ Prepare for Battle</h2>
+
+  <p class="muted">
+    Command your fleet. Locate and destroy all five enemy ships
+    before the computer destroys yours.
+  </p>
+
+  <div class="mode-option">
+    <label>
+      <input type="radio" name="difficulty" value="easy" checked>
+      <strong>Easy — Beginner Captain</strong>
+    </label>
+    <p class="muted">The computer makes random guesses and doesn't plan its attacks.</p>
+  </div>
+
+  <div class="mode-option">
+    <label>
+      <input type="radio" name="difficulty" value="hard">
+      <strong>Hard — Admiral AI</strong>
+    </label>
+    <p class="muted">The computer hunts for ships, follows hits, and uses strategic targeting.</p>
+  </div>
+
+  <div class="button-row">
+    <button class="btn primary" id="startButton">
+      Start New Game ⚓
+    </button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-box">
+      Wins
+      <span class="score-number" id="wins">0</span>
+    </div>
+
+    <div class="score-box">
+      Losses
+      <span class="score-number" id="losses">0</span>
+    </div>
+  </div>
+
+  <div class="button-row">
+    <button class="btn danger" id="resetScores">
+      Reset Scoreboard
+    </button>
+  </div>
+
+</section>
+
+
+<!-- ==============================
+     GAME SCREEN
+     ============================== -->
+
+<section id="game" class="hidden">
+
+  <div class="status-bar" role="status" aria-live="polite">
+    <div id="statusTitle">Prepare your fleet</div>
+    <div id="statusMessage"></div>
+  </div>
+
+  <div id="resultBanner" class="hidden" role="alert"></div>
+
+  <div class="boards">
+
+    <!-- YOUR BOARD -->
+
+    <section class="panel board-panel">
+
+      <div class="board-heading">
+        <h3>🚢 Your Fleet</h3>
+        <small>Your ships and incoming attacks</small>
+      </div>
+
+      <div id="ownBoard" class="board"
+           role="group" aria-label="Your fleet board"></div>
+
+      <div id="ownFleet" class="fleet"></div>
+
+      <div class="legend">
+        <span>■ Your ship</span>
+        <span>✕ Enemy hit</span>
+        <span>• Enemy miss</span>
+      </div>
+
+    </section>
+
+    <!-- ENEMY BOARD -->
+
+    <section class="panel board-panel">
+
+      <div class="board-heading">
+        <h3>🎯 Enemy Waters</h3>
+        <small>Click a square to fire your shot</small>
+      </div>
+
+      <div id="enemyBoard" class="board"
+           role="group" aria-label="Enemy attack board"></div>
+
+      <div id="enemyFleet" class="fleet"></div>
+
+      <div class="legend">
+        <span>● Your hit</span>
+        <span>◆ Your miss</span>
+        <span>💥 SUNK</span>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- SHIP PLACEMENT -->
+
+  <section id="placementControls" class="panel placement-controls">
+
+    <h3>🚢 Deploy Your Fleet</h3>
+
+    <div id="placementInstruction" aria-live="polite"></div>
+
+    <p class="muted">
+      Select a starting square on your board.
+      You can rotate ships before placing them.
+    </p>
+
+    <div class="button-row">
+      <button class="btn" id="orientationButton">
+        Orientation: Horizontal ↔
+      </button>
+
+      <button class="btn" id="undoButton">
+        Undo Last Ship
+      </button>
+
+      <button class="btn" id="randomButton">
+        Random Fleet
+      </button>
+    </div>
+
+  </section>
+
+  <div class="button-row">
+    <button class="btn danger" id="newGameButton">New Game</button>
+    <button class="btn" id="backMenuButton">Main Menu</button>
+  </div>
+
+</section>
+
+</main>
+
+
+<script>
+"use strict";
+
+/* =====================================================
+   1. EDITABLE GAME CONTENT
+
+   All ship names, sizes, and basic game settings
+   are collected here so they can be changed easily.
+   ===================================================== */
+
+const GAME_CONTENT = {
+
+  boardSize: 10,
+
+  ships: [
+    { name: "Aircraft Carrier", length: 5, icon: "✈️" },
+    { name: "Battleship", length: 4, icon: "🚢" },
+    { name: "Cruiser", length: 3, icon: "⚓" },
+    { name: "Submarine", length: 3, icon: "🐟" },
+    { name: "Destroyer", length: 2, icon: "🛥️" }
+  ],
+
+  computerDelay: 1100,
+
+  symbols: {
+    player: "●",
+    computer: "◆",
+    hit: "✕",
+    miss: "•"
+  }
+};
+
+
+/* =====================================================
+   2. GAME STATE
+   ===================================================== */
+
+let game = null;
+
+let orientation = "horizontal";
+
+let selectedCell = 0;
+
+let computerTimer = null;
+
+
+/* =====================================================
+   3. SCOREBOARD
+   ===================================================== */
+
+const SCORE_KEY = "classicBattleshipScores";
+
+function loadScores() {
+
+  try {
+
+    const data = JSON.parse(localStorage.getItem(SCORE_KEY));
+
+    return {
+      wins: Number(data?.wins) || 0,
+      losses: Number(data?.losses) || 0
+    };
+
+  } catch {
+
+    return { wins: 0, losses: 0 };
+  }
+}
+
+let scores = loadScores();
+
+function saveScores() {
+
+  try {
+    localStorage.setItem(SCORE_KEY, JSON.stringify(scores));
+  } catch (error) {
+    console.warn("Could not save scoreboard.", error);
+  }
+
+  updateScoreboard();
+}
+
+function updateScoreboard() {
+
+  document.getElementById("wins").textContent = scores.wins;
+  document.getElementById("losses").textContent = scores.losses;
+}
+
+
+/* =====================================================
+   4. GENERAL HELPER FUNCTIONS
+   ===================================================== */
+
+function coordinate(row, col) {
+
+  return String.fromCharCode(65 + row) + (col + 1);
+}
+
+function indexOf(row, col) {
+
+  return row * GAME_CONTENT.boardSize + col;
+}
+
+function insideBoard(row, col) {
+
+  return row >= 0 &&
+         row < GAME_CONTENT.boardSize &&
+         col >= 0 &&
+         col < GAME_CONTENT.boardSize;
+}
+
+function createPlayer(name, isComputer = false) {
+
+  return {
+    name,
+    isComputer,
+    ships: [],
+    shots: new Map(),
+    nextShip: 0
+  };
+}
+
+function findShip(player, row, col) {
+
+  return player.ships.find(ship =>
+    ship.cells.some(cell =>
+      cell.row === row && cell.col === col
+    )
+  );
+}
+
+function getShipHits(player, ship) {
+
+  return ship.cells.filter(cell => {
+
+    const shot = player.shots.get(
+      indexOf(cell.row, cell.col)
+    );
+
+    return shot?.result === "hit";
+
+  }).length;
+}
+
+function allShipsSunk(player) {
+
+  return player.ships.length === GAME_CONTENT.ships.length &&
+    player.ships.every(ship => ship.sunk);
+}
+
+function availableSquares(player) {
+
+  const available = [];
+
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+
+      if (!player.shots.has(indexOf(r, c))) {
+        available.push({ row: r, col: c });
+      }
+    }
+  }
+
+  return available;
+}
+
+
+/* =====================================================
+   5. STATUS MESSAGES
+   ===================================================== */
+
+function setStatus(title, message) {
+
+  document.getElementById("statusTitle").textContent = title;
+  document.getElementById("statusMessage").textContent = message;
+}
+
+
+/* =====================================================
+   6. START A NEW GAME
+   ===================================================== */
+
+function startGame() {
+
+  clearTimeout(computerTimer);
+
+  const difficulty = document.querySelector(
+    'input[name="difficulty"]:checked'
+  ).value;
+
+  game = {
+
+    difficulty,
+
+    player: createPlayer("You"),
+
+    computer: createPlayer("Computer", true),
+
+    phase: "placement",
+
+    turn: "player",
+
+    winner: null,
+
+    // The computer remembers successful hits.
+    targets: [],
+
+    // Used by the hard computer to determine
+    // the direction of a discovered ship.
+    targetGroups: [],
+
+    lastResult: null
+  };
+
+  orientation = "horizontal";
+  selectedCell = 0;
+
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  document.getElementById("resultBanner").classList.add("hidden");
+
+  document.getElementById("placementControls").classList.remove("hidden");
+
+  setStatus(
+    "🚢 DEPLOY YOUR FLEET",
+    "Place your five ships on your board to begin."
+  );
+
+  updateDisplay();
+}
+
+
+/* =====================================================
+   7. SHIP PLACEMENT VALIDATION
+   ===================================================== */
+
+// Calculate all the positions occupied by a ship.
+
+function getShipCells(row, col, length, direction) {
+
+  const cells = [];
+
+  for (let i = 0; i < length; i++) {
+
+    const r = direction === "horizontal" ? row : row + i;
+    const c = direction === "horizontal" ? col + i : col;
+
+    if (!insideBoard(r, c)) return null;
+
+    cells.push({ row: r, col: c });
+  }
+
+  return cells;
+}
+
+
+// Check that a ship does not overlap another ship.
+
+function canPlaceShip(player, cells) {
+
+  return cells.every(cell =>
+    !findShip(player, cell.row, cell.col)
+  );
+}
+
+
+/* =====================================================
+   8. PLAYER SHIP PLACEMENT
+   ===================================================== */
+
+function placePlayerShip(row, col) {
+
+  if (!game || game.phase !== "placement") return;
+
+  const player = game.player;
+
+  const info = GAME_CONTENT.ships[player.nextShip];
+
+  if (!info) return;
+
+  const cells = getShipCells(
+    row,
+    col,
+    info.length,
+    orientation
+  );
+
+  if (!cells) {
+
+    setStatus(
+      "⚠️ INVALID PLACEMENT",
+      "That ship does not fit there. Choose another starting square."
+    );
+
+    return;
+  }
+
+  if (!canPlaceShip(player, cells)) {
+
+    setStatus(
+      "⚠️ SHIPS CANNOT OVERLAP",
+      "Choose an empty area of your board."
+    );
+
+    return;
+  }
+
+  player.ships.push({
+
+    name: info.name,
+    length: info.length,
+    icon: info.icon,
+    cells,
+    sunk: false
+  });
+
+  player.nextShip++;
+
+  updateDisplay();
+
+  if (player.nextShip === GAME_CONTENT.ships.length) {
+
+    finishPlayerPlacement();
+
+  } else {
+
+    const next = GAME_CONTENT.ships[player.nextShip];
+
+    setStatus(
+      "SHIP DEPLOYED!",
+      `Now place your ${next.name} (${next.length} spaces).`
+    );
+  }
+}
+
+
+// Undo the most recently placed ship.
+
+function undoShip() {
+
+  if (!game || game.phase !== "placement") return;
+
+  const player = game.player;
+
+  if (!player.ships.length) return;
+
+  player.ships.pop();
+  player.nextShip--;
+
+  updateDisplay();
+
+  setStatus(
+    "SHIP REMOVED",
+    "Choose a new starting position."
+  );
+}
+
+
+/* =====================================================
+   9. RANDOM FLEET PLACEMENT
+   ===================================================== */
+
+// Randomly position the computer's fleet.
+// Each ship must fit and cannot overlap another ship.
+
+function placeComputerFleet() {
+
+  const computer = game.computer;
+
+  GAME_CONTENT.ships.forEach(info => {
+
+    let placed = false;
+
+    while (!placed) {
+
+      const row = Math.floor(Math.random() * 10);
+      const col = Math.floor(Math.random() * 10);
+
+      const direction = Math.random() < .5
+        ? "horizontal"
+        : "vertical";
+
+      const cells = getShipCells(
+        row,
+        col,
+        info.length,
+        direction
+      );
+
+      if (cells && canPlaceShip(computer, cells)) {
+
+        computer.ships.push({
+
+          name: info.name,
+          length: info.length,
+          icon: info.icon,
+          cells,
+          sunk: false
+        });
+
+        placed = true;
+      }
+    }
+  });
+}
+
+
+// Randomly place all five of the player's ships.
+
+function randomPlayerFleet() {
+
+  if (!game || game.phase !== "placement") return;
+
+  const player = game.player;
+
+  player.ships = [];
+  player.nextShip = 0;
+
+  GAME_CONTENT.ships.forEach(info => {
+
+    let placed = false;
+
+    while (!placed) {
+
+      const row = Math.floor(Math.random() * 10);
+      const col = Math.floor(Math.random() * 10);
+
+      const direction = Math.random() < .5
+        ? "horizontal"
+        : "vertical";
+
+      const cells = getShipCells(
+        row,
+        col,
+        info.length,
+        direction
+      );
+
+      if (cells && canPlaceShip(player, cells)) {
+
+        player.ships.push({
+
+          name: info.name,
+          length: info.length,
+          icon: info.icon,
+          cells,
+          sunk: false
+        });
+
+        player.nextShip++;
+        placed = true;
+      }
+    }
+  });
+
+  updateDisplay();
+
+  finishPlayerPlacement();
+}
+
+
+/* =====================================================
+   10. BEGINNING THE BATTLE
+   ===================================================== */
+
+function finishPlayerPlacement() {
+
+  placeComputerFleet();
+
+  game.phase = "battle";
+  game.turn = "player";
+
+  document.getElementById("placementControls")
+    .classList.add("hidden");
+
+  setStatus(
+    "⚔️ BATTLE BEGINS!",
+    "Your turn! Select a square on the enemy board."
+  );
+
+  updateDisplay();
+}
+
+
+/* =====================================================
+   11. PLAYER ATTACK
+   ===================================================== */
+
+// Classic Battleship rule:
+// Every player gets exactly ONE shot per turn.
+// A HIT does not grant an extra turn.
+
+function playerAttack(row, col) {
+
+  if (!game || game.phase !== "battle") return;
+
+  if (game.turn !== "player") return;
+
+  const enemy = game.computer;
+
+  const index = indexOf(row, col);
+
+  // Do not allow attacking the same square twice.
+  if (enemy.shots.has(index)) return;
+
+  const ship = findShip(enemy, row, col);
+
+  let result;
+
+  if (ship) {
+
+    result = "hit";
+
+    enemy.shots.set(index, {
+      result: "hit",
+      attacker: "player"
+    });
+
+    if (getShipHits(enemy, ship) === ship.length) {
+
+      ship.sunk = true;
+
+      result = "sunk";
+
+      // Mark every previously hit square of this ship
+      // so the entire destroyed ship is identifiable.
+      ship.cells.forEach(cell => {
+
+        const shot = enemy.shots.get(
+          indexOf(cell.row, cell.col)
+        );
+
+        if (shot) shot.result = "sunk";
+      });
+
+      setStatus(
+        "💥 SUNK!",
+        `You sunk the enemy ${ship.name}! Your turn is now over.`
+      );
+
+    } else {
+
+      setStatus(
+        "🎯 HIT!",
+        `You hit an enemy ship at ${coordinate(row, col)}! The computer gets the next turn.`
+      );
+    }
+
+  } else {
+
+    result = "miss";
+
+    enemy.shots.set(index, {
+      result: "miss",
+      attacker: "player"
+    });
+
+    setStatus(
+      "🌊 MISS!",
+      `Your shot at ${coordinate(row, col)} missed. The computer gets the next turn.`
+    );
+  }
+
+  game.lastResult = result;
+
+  updateDisplay();
+
+  // Check for victory before giving the computer a turn.
+  if (allShipsSunk(enemy)) {
+
+    endGame("player");
+    return;
+  }
+
+  // The player always passes the turn after one shot.
+  game.turn = "computer";
+
+  setTimeout(() => {
+
+    if (!game || game.phase !== "battle") return;
+
+    setStatus(
+      "🤖 COMPUTER'S TURN",
+      "The computer is choosing its next target..."
+    );
+
+    updateDisplay();
+
+    computerTimer = setTimeout(
+      computerMove,
+      GAME_CONTENT.computerDelay
+    );
+
+  }, 350);
+}
+
+
+/* =====================================================
+   12. COMPUTER EASY MODE
+   ===================================================== */
+
+// Easy mode randomly selects any square that has
+// not already been attacked.
+
+function easyComputerChoice() {
+
+  const available = availableSquares(game.player);
+
+  if (!available.length) return null;
+
+  return available[
+    Math.floor(Math.random() * available.length)
+  ];
+}
+
+
+/* =====================================================
+   13. COMPUTER HARD MODE
+   ===================================================== */
+
+// Hard mode uses a hunt-and-target approach.
+//
+// HUNT:
+// Search a checkerboard pattern. This is efficient because
+// every ship has at least two spaces.
+//
+// TARGET:
+// When a ship is hit, attack adjacent spaces.
+// Once a second connected hit is found, prefer the
+// same row or column to follow the ship.
+//
+// The AI never attacks a previously attacked square.
+
+function hardComputerChoice() {
+
+  const player = game.player;
+
+  const available = availableSquares(player);
+
+  if (!available.length) return null;
+
+  // First, prioritize continuing a known ship.
+  while (game.targets.length > 0) {
+
+    const target = game.targets.shift();
+
+    const index = indexOf(target.row, target.col);
+
+    if (
+      insideBoard(target.row, target.col) &&
+      !player.shots.has(index)
+    ) {
+      return target;
+    }
+  }
+
+  // If there are known unsunk hits, search nearby.
+  const hits = [];
+
+  player.shots.forEach((shot, index) => {
+
+    if (shot.result !== "hit" && shot.result !== "sunk") return;
+
+    const row = Math.floor(index / 10);
+    const col = index % 10;
+
+    // Ignore hits belonging to ships that have already sunk.
+    const ship = findShip(player, row, col);
+
+    if (ship && !ship.sunk) {
+      hits.push({ row, col });
+    }
+  });
+
+  // Build the target list from neighboring spaces.
+  if (hits.length) {
+
+    const candidates = [];
+
+    hits.forEach(hit => {
+
+      const neighbors = [
+        { row: hit.row - 1, col: hit.col },
+        { row: hit.row + 1, col: hit.col },
+        { row: hit.row, col: hit.col - 1 },
+        { row: hit.row, col: hit.col + 1 }
+      ];
+
+      neighbors.forEach(cell => {
+
+        if (!insideBoard(cell.row, cell.col)) return;
+
+        const index = indexOf(cell.row, cell.col);
+
+        if (player.shots.has(index)) return;
+
+        if (!candidates.some(existing =>
+          existing.row === cell.row && existing.col === cell.col
+        )) {
+          candidates.push(cell);
+        }
+      });
+    });
+
+    if (candidates.length) {
+
+      const chosen = candidates[
+        Math.floor(Math.random() * candidates.length)
+      ];
+
+      return chosen;
+    }
+  }
+
+  // No active targets remain: hunt for another ship.
+  // Every ship has at least two consecutive squares,
+  // so checking alternating squares is efficient.
+  const preferred = available.filter(cell =>
+    (cell.row + cell.col) % 2 === 0
+  );
+
+  const pool = preferred.length ? preferred : available;
+
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+
+/* =====================================================
+   14. COMPUTER TAKES ITS TURN
+   ===================================================== */
+
+function computerMove() {
+
+  if (!game || game.phase !== "battle") return;
+
+  if (game.turn !== "computer") return;
+
+  const player = game.player;
+
+  const choice = game.difficulty === "hard"
+    ? hardComputerChoice()
+    : easyComputerChoice();
+
+  if (!choice) return;
+
+  const row = choice.row;
+  const col = choice.col;
+
+  const index = indexOf(row, col);
+
+  const ship = findShip(player, row, col);
+
+  let result;
+
+  if (ship) {
+
+    result = "hit";
+
+    player.shots.set(index, {
+      result: "hit",
+      attacker: "computer"
+    });
+
+    if (getShipHits(player, ship) === ship.length) {
+
+      ship.sunk = true;
+
+      result = "sunk";
+
+      ship.cells.forEach(cell => {
+
+        const shot = player.shots.get(
+          indexOf(cell.row, cell.col)
+        );
+
+        if (shot) shot.result = "sunk";
+      });
+
+      // Remove any remaining targets belonging to the
+      // ship that has just been destroyed.
+      game.targets = game.targets.filter(target =>
+        !ship.cells.some(cell =>
+          cell.row === target.row && cell.col === target.col
+        )
+      );
+
+      setStatus(
+        "💥 COMPUTER SUNK YOUR SHIP!",
+        `The computer destroyed your ${ship.name}!`
+      );
+
+    } else {
+
+      setStatus(
+        "🎯 COMPUTER HIT!",
+        `The computer hit your ship at ${coordinate(row, col)}!`
+      );
+
+      // Add adjacent spaces to the hard AI's target list.
+      if (game.difficulty === "hard") {
+
+        const neighbors = [
+          { row: row - 1, col: col },
+          { row: row + 1, col: col },
+          { row: row, col: col - 1 },
+          { row: row, col: col + 1 }
+        ];
+
+        neighbors.forEach(cell => {
+
+          if (!insideBoard(cell.row, cell.col)) return;
+
+          const neighborIndex = indexOf(cell.row, cell.col);
+
+          if (player.shots.has(neighborIndex)) return;
+
+          if (!game.targets.some(target =>
+            target.row === cell.row && target.col === cell.col
+          )) {
+            game.targets.push(cell);
+          }
+        });
+      }
+    }
+
+  } else {
+
+    result = "miss";
+
+    player.shots.set(index, {
+      result: "miss",
+      attacker: "computer"
+    });
+
+    setStatus(
+      "🌊 COMPUTER MISS!",
+      `The computer missed at ${coordinate(row, col)}. Your turn!`
+    );
+  }
+
+  game.lastResult = result;
+
+  updateDisplay();
+
+  // Check if the computer has sunk all five ships.
+  if (allShipsSunk(player)) {
+
+    endGame("computer");
+    return;
+  }
+
+  // Classic rules: one shot, then the turn changes.
+  // Even a successful hit does not grant another shot.
+  game.turn = "player";
+
+  updateDisplay();
+
+  if (result === "hit" || result === "sunk") {
+
+    setStatus(
+      "⚔️ YOUR TURN",
+      "The computer hit your ship, but its turn is over. Select a square to attack!"
+    );
+
+  } else {
+
+    setStatus(
+      "⚔️ YOUR TURN",
+      "The computer missed! Select a square on the enemy board."
+    );
+  }
+}
+
+
+/* =====================================================
+   15. END GAME
+   ===================================================== */
+
+function endGame(winner) {
+
+  clearTimeout(computerTimer);
+
+  game.phase = "finished";
+  game.winner = winner;
+
+  const banner = document.getElementById("resultBanner");
+
+  banner.classList.remove("hidden");
+
+  if (winner === "player") {
+
+    banner.textContent =
+      "🏆 VICTORY! YOU DESTROYED THE ENTIRE ENEMY FLEET!";
+
+    setStatus(
+      "🏆 YOU WIN!",
+      "All five enemy ships have been sunk. Congratulations, Captain!"
+    );
+
+    scores.wins++;
+
+  } else {
+
+    banner.textContent =
+      "💀 DEFEAT! THE COMPUTER DESTROYED YOUR ENTIRE FLEET!";
+
+    setStatus(
+      "💀 YOU LOSE!",
+      "The computer sank all five of your ships. Better luck next time, Captain!"
+    );
+
+    scores.losses++;
+  }
+
+  saveScores();
+
+  updateDisplay();
+}
+
+
+/* =====================================================
+   16. RENDER THE GAME BOARD
+   ===================================================== */
+
+// Every board position is a real button.
+// This allows mouse, touchscreen, and keyboard interaction.
+
+function renderBoard(element, player, type) {
+
+  element.innerHTML = "";
+
+  // Top-left blank corner.
+  const corner = document.createElement("div");
+  corner.className = "coordinate";
+  element.appendChild(corner);
+
+  // Column labels.
+  for (let c = 0; c < 10; c++) {
+
+    const label = document.createElement("div");
+    label.className = "coordinate";
+    label.textContent = c + 1;
+
+    element.appendChild(label);
+  }
+
+  // Ten rows.
+  for (let r = 0; r < 10; r++) {
+
+    const rowLabel = document.createElement("div");
+    rowLabel.className = "coordinate";
+    rowLabel.textContent = String.fromCharCode(65 + r);
+
+    element.appendChild(rowLabel);
+
+    for (let c = 0; c < 10; c++) {
+
+      const index = indexOf(r, c);
+
+      const cell = document.createElement("button");
+
+      cell.type = "button";
+      cell.className = "cell";
+
+      const ship = findShip(player, r, c);
+      const shot = player.shots.get(index);
+
+      let symbol = "";
+
+      // Display your own ships.
+      // Enemy ships are never revealed unless hit.
+      if (type === "own" && ship) {
+
+        cell.classList.add("ship");
+        symbol = "■";
+      }
+
+      // Display attacks.
+      if (shot) {
+
+        if (shot.result === "miss") {
+
+          cell.classList.add("miss");
+          symbol = "•";
+
+        } else {
+
+          cell.classList.add("hit");
+          symbol = "✕";
+
+          if (shot.result === "sunk") {
+            cell.classList.add("sunk");
+          }
+        }
+      }
+
+      cell.textContent = symbol;
+
+      const coord = coordinate(r, c);
+
+      let description = coord;
+
+      if (type === "own" && ship) {
+        description += `, ${ship.name}`;
+      }
+
+      if (shot) {
+        description += `, ${shot.result}`;
+      }
+
+      cell.setAttribute("aria-label", description);
+
+      // During placement, empty squares are clickable.
+      if (game.phase === "placement" && type === "own") {
+
+        cell.disabled = !!ship;
+
+        cell.addEventListener("click", () => {
+
+          selectedCell = index;
+
+          placePlayerShip(r, c);
+        });
+
+      }
+
+      // During battle, the enemy grid is the only
+      // grid that can be attacked by the player.
+      else if (
+        game.phase === "battle" &&
+        type === "enemy" &&
+        game.turn === "player" &&
+        !shot
+      ) {
+
+        cell.addEventListener("click", () => {
+          playerAttack(r, c);
+        });
+
+      }
+
+      else {
+
+        cell.disabled = true;
+      }
+
+      // Show the current keyboard selection.
+      if (
+        type === "own" &&
+        game.phase === "placement" &&
+        index === selectedCell
+      ) {
+        cell.classList.add("selected");
+      }
+
+      if (
+        type === "enemy" &&
+        game.phase === "battle" &&
+        index === selectedCell
+      ) {
+        cell.classList.add("selected");
+      }
+
+      cell.dataset.index = index;
+      element.appendChild(cell);
+    }
+  }
+}
+
+
+/* =====================================================
+   17. DISPLAY SHIP STATUS
+   ===================================================== */
+
+function renderFleet(element, player) {
+
+  element.innerHTML = "";
+
+  GAME_CONTENT.ships.forEach(info => {
+
+    const ship = player.ships.find(s =>
+      s.name === info.name
+    );
+
+    const item = document.createElement("div");
+
+    item.className = "fleet-item";
+
+    if (ship?.sunk) {
+      item.classList.add("destroyed");
+    }
+
+    let status = "Not placed";
+
+    if (ship) {
+
+      status = ship.sunk
+        ? "SUNK"
+        : `${ship.length} spaces • ${getShipHits(player, ship)} hits`;
+    }
+
+    item.textContent =
+      `${info.icon} ${info.name}: ${status}`;
+
+    element.appendChild(item);
+  });
+}
+
+
+/* =====================================================
+   18. UPDATE ALL GAME DISPLAYS
+   ===================================================== */
+
+function updateDisplay() {
+
+  if (!game) return;
+
+  renderBoard(
+    document.getElementById("ownBoard"),
+    game.player,
+    "own"
+  );
+
+  renderBoard(
+    document.getElementById("enemyBoard"),
+    game.computer,
+    "enemy"
+  );
+
+  renderFleet(
+    document.getElementById("ownFleet"),
+    game.player
+  );
+
+  renderFleet(
+    document.getElementById("enemyFleet"),
+    game.computer
+  );
+
+  // Update the placement instructions.
+  if (game.phase === "placement") {
+
+    const next = GAME_CONTENT.ships[game.player.nextShip];
+
+    document.getElementById("placementInstruction").textContent =
+      next
+        ? `Place ${next.icon} ${next.name} — ${next.length} spaces`
+        : "Your fleet is ready!";
+
+    document.getElementById("placementControls")
+      .classList.remove("hidden");
+
+  } else {
+
+    document.getElementById("placementControls")
+      .classList.add("hidden");
+  }
+}
+
+
+/* =====================================================
+   19. ORIENTATION CONTROL
+   ===================================================== */
+
+document.getElementById("orientationButton")
+  .addEventListener("click", () => {
+
+    orientation = orientation === "horizontal"
+      ? "vertical"
+      : "horizontal";
+
+    document.getElementById("orientationButton").textContent =
+      orientation === "horizontal"
+        ? "Orientation: Horizontal ↔"
+        : "Orientation: Vertical ↕";
+  });
+
+
+/* =====================================================
+   20. UNDO AND RANDOM FLEET BUTTONS
+   ===================================================== */
+
+document.getElementById("undoButton")
+  .addEventListener("click", undoShip);
+
+document.getElementById("randomButton")
+  .addEventListener("click", randomPlayerFleet);
+
+
+/* =====================================================
+   21. KEYBOARD NAVIGATION
+   ===================================================== */
+
+// Arrow keys move the selection.
+// Enter or Space fires a shot or places a ship.
+// The game uses actual buttons so screen readers
+// can identify the individual squares.
+
+function handleKeyboard(event) {
+
+  if (!game) return;
+
+  const board = event.target.closest(".board");
+
+  if (!board) return;
+
+  const isOwn = board.id === "ownBoard";
+
+  const isPlacement =
+    game.phase === "placement" && isOwn;
+
+  const isAttack =
+    game.phase === "battle" &&
+    !isOwn &&
+    game.turn === "player";
+
+  if (!isPlacement && !isAttack) return;
+
+  const row = Math.floor(selectedCell / 10);
+  const col = selectedCell % 10;
+
+  let nextRow = row;
+  let nextCol = col;
+
+  if (event.key === "ArrowUp") nextRow--;
+  else if (event.key === "ArrowDown") nextRow++;
+  else if (event.key === "ArrowLeft") nextCol--;
+  else if (event.key === "ArrowRight") nextCol++;
+  else return;
+
+  event.preventDefault();
+
+  if (!insideBoard(nextRow, nextCol)) return;
+
+  selectedCell = indexOf(nextRow, nextCol);
+
+  const targetBoard = document.getElementById(
+    isOwn ? "ownBoard" : "enemyBoard"
+  );
+
+  const buttons = targetBoard.querySelectorAll(".cell");
+
+  updateDisplay();
+
+  targetBoard.querySelectorAll(".cell")[selectedCell].focus();
+}
+
+
+// Press Enter or Space to activate the selected cell.
+
+function handleActivation(event) {
+
+  if (!game) return;
+
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const board = event.target.closest(".board");
+
+  if (!board) return;
+
+  const index = Number(event.target.dataset.index);
+
+  if (!Number.isInteger(index)) return;
+
+  const row = Math.floor(index / 10);
+  const col = index % 10;
+
+  if (
+    game.phase === "placement" &&
+    board.id === "ownBoard"
+  ) {
+
+    event.preventDefault();
+    placePlayerShip(row, col);
+  }
+
+  else if (
+    game.phase === "battle" &&
+    board.id === "enemyBoard" &&
+    game.turn === "player"
+  ) {
+
+    event.preventDefault();
+    playerAttack(row, col);
+  }
+}
+
+document.getElementById("ownBoard")
+  .addEventListener("keydown", handleKeyboard);
+
+document.getElementById("enemyBoard")
+  .addEventListener("keydown", handleKeyboard);
+
+document.getElementById("ownBoard")
+  .addEventListener("keydown", handleActivation);
+
+document.getElementById("enemyBoard")
+  .addEventListener("keydown", handleActivation);
+
+
+/* =====================================================
+   22. MAIN MENU AND NEW GAME
+   ===================================================== */
+
+document.getElementById("startButton")
+  .addEventListener("click", startGame);
+
+document.getElementById("newGameButton")
+  .addEventListener("click", () => {
+
+    if (confirm("Start a new game? The current battle will end.")) {
+      startGame();
+    }
+  });
+
+document.getElementById("backMenuButton")
+  .addEventListener("click", () => {
+
+    if (confirm("Return to the main menu?")) {
+
+      clearTimeout(computerTimer);
+
+      game = null;
+
+      document.getElementById("game").classList.add("hidden");
+      document.getElementById("menu").classList.remove("hidden");
+    }
+  });
+
+
+/* =====================================================
+   23. RESET SCOREBOARD
+   ===================================================== */
+
+document.getElementById("resetScores")
+  .addEventListener("click", () => {
+
+    if (confirm("Reset all computer game wins and losses?")) {
+
+      scores = {
+        wins: 0,
+        losses: 0
+      };
+
+      saveScores();
+    }
+  });
+
+
+/* =====================================================
+   24. INITIALIZE
+   ===================================================== */
+
+// Display the saved scoreboard when the page opens.
+
+updateScoreboard();
+
+</script>
+
+</body>
+</html>
