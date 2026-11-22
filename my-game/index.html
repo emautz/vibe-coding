@@ -1,0 +1,1653 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>So You Think You Know Metal?</title>
+
+<!--
+====================================================
+SO YOU THINK YOU KNOW METAL?
+Version 1.0 - Initial build
+====================================================
+
+LIBRARIES:
+None. This game uses vanilla HTML, CSS, and JavaScript.
+No external libraries, accounts, or server connections.
+
+All gameplay and high scores stay in the browser.
+====================================================
+-->
+
+<style>
+/* ================================================
+   1. GLOBAL DESIGN SETTINGS
+   ================================================ */
+
+:root {
+    --background: #080808;
+    --panel: #151515;
+    --panel-light: #202020;
+    --red: #c11228;
+    --bright-red: #ff263f;
+    --white: #f4f1f1;
+    --muted: #999;
+    --green: #24d878;
+    --border: #353535;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 0%, #301016 0%, transparent 50%),
+        var(--background);
+    color: var(--white);
+    font-family: Arial, Helvetica, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+button {
+    font: inherit;
+}
+
+button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+}
+
+#game {
+    width: 100%;
+    max-width: 850px;
+    min-height: 580px;
+    background: rgba(15,15,15,.97);
+    border: 1px solid #454545;
+    border-top: 4px solid var(--red);
+    padding: 30px;
+    box-shadow: 0 0 45px rgba(193,18,40,.12);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle decorative background texture */
+
+#game::before {
+    content: "✦";
+    position: absolute;
+    top: 15px;
+    right: 22px;
+    color: rgba(193,18,40,.15);
+    font-size: 100px;
+    pointer-events: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ================================================
+   2. HEADER
+   ================================================ */
+
+.header {
+    text-align: center;
+    margin-bottom: 25px;
+    position: relative;
+    z-index: 1;
+}
+
+.logo-small {
+    color: var(--red);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+h1 {
+    font-size: clamp(30px, 6vw, 55px);
+    font-weight: 1000;
+    text-transform: uppercase;
+    line-height: 1;
+    margin: 0;
+    letter-spacing: -2px;
+    text-shadow: 3px 3px 0 #650c18;
+}
+
+h1 span {
+    color: var(--bright-red);
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-top: 13px;
+    text-transform: uppercase;
+}
+
+.divider {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    margin: 25px 0;
+}
+
+/* ================================================
+   3. BUTTONS
+   ================================================ */
+
+.primary-btn {
+    display: block;
+    width: 100%;
+    max-width: 330px;
+    margin: 25px auto;
+    padding: 17px 25px;
+    background: var(--red);
+    border: 1px solid var(--bright-red);
+    color: white;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: .2s;
+    clip-path: polygon(5% 0, 100% 0, 100% 80%, 95% 100%, 0 100%, 0 20%);
+}
+
+.primary-btn:hover {
+    background: var(--bright-red);
+    box-shadow: 0 0 25px rgba(255,38,63,.4);
+    transform: translateY(-2px);
+}
+
+.secondary-btn {
+    background: transparent;
+    border: 1px solid #555;
+    color: white;
+    padding: 12px 20px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+    font-weight: bold;
+    transition: .2s;
+}
+
+.secondary-btn:hover {
+    border-color: var(--bright-red);
+    color: var(--bright-red);
+}
+
+/* ================================================
+   4. TITLE SCREEN
+   ================================================ */
+
+#titleScreen {
+    text-align: center;
+    padding: 25px 10px;
+    position: relative;
+    z-index: 1;
+}
+
+.hero-icon {
+    font-size: 65px;
+    margin: 15px 0;
+    filter: drop-shadow(0 0 15px rgba(255,0,40,.5));
+}
+
+.intro {
+    max-width: 500px;
+    margin: 20px auto;
+    color: #bbb;
+    line-height: 1.8;
+    font-size: 15px;
+}
+
+.instructions {
+    background: #191919;
+    border: 1px solid var(--border);
+    padding: 17px;
+    margin: 25px auto;
+    max-width: 470px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 2;
+    color: #ccc;
+}
+
+.instructions strong {
+    color: var(--bright-red);
+}
+
+.high-score-display {
+    color: #e8bb60;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin: 20px;
+    font-size: 13px;
+}
+
+/* ================================================
+   5. GAME HUD
+   ================================================ */
+
+#gameScreen {
+    position: relative;
+    z-index: 1;
+}
+
+.hud {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+.hud-box {
+    background: #191919;
+    border: 1px solid var(--border);
+    text-align: center;
+    padding: 12px 5px;
+}
+
+.hud-label {
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.hud-value {
+    font-size: 29px;
+    font-weight: 900;
+    margin-top: 5px;
+    color: white;
+    font-variant-numeric: tabular-nums;
+}
+
+#scoreValue {
+    color: var(--bright-red);
+}
+
+#livesValue {
+    color: #ff5265;
+    letter-spacing: 4px;
+    font-size: 22px;
+}
+
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    color: #888;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 9px;
+}
+
+.progress-track {
+    height: 5px;
+    background: #292929;
+    margin-bottom: 25px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--red);
+    width: 100%;
+    transition: width .3s;
+}
+
+/* ================================================
+   6. QUESTION PANEL
+   ================================================ */
+
+.question-panel {
+    background: linear-gradient(135deg, #1b1b1b, #101010);
+    border: 1px solid #3c3c3c;
+    padding: 30px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+    min-height: 155px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.question-category {
+    color: var(--bright-red);
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    margin-bottom: 15px;
+}
+
+#questionText {
+    font-size: clamp(18px, 3.5vw, 25px);
+    font-weight: bold;
+    line-height: 1.45;
+}
+
+/* ================================================
+   7. ANSWER OPTIONS
+   ================================================ */
+
+.answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.answer-btn {
+    min-height: 75px;
+    background: #1b1b1b;
+    border: 1px solid #454545;
+    color: white;
+    padding: 16px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: .15s;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.answer-btn:hover:not(:disabled) {
+    border-color: var(--bright-red);
+    background: #291116;
+    transform: translateY(-2px);
+}
+
+.answer-letter {
+    min-width: 30px;
+    height: 30px;
+    background: #303030;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bright-red);
+    font-weight: 900;
+}
+
+.answer-btn:disabled {
+    cursor: default;
+    opacity: .8;
+}
+
+.answer-btn.correct {
+    background: rgba(36,216,120,.22);
+    border: 2px solid var(--green);
+    box-shadow: 0 0 20px rgba(36,216,120,.3);
+    opacity: 1;
+}
+
+.answer-btn.wrong {
+    background: rgba(255,38,63,.22);
+    border: 2px solid var(--bright-red);
+    box-shadow: 0 0 20px rgba(255,38,63,.3);
+    opacity: 1;
+}
+
+.answer-btn.reveal {
+    border-color: var(--green);
+    opacity: 1;
+}
+
+/* ================================================
+   8. ANSWER FEEDBACK
+   ================================================ */
+
+#feedback {
+    text-align: center;
+    margin: 20px 0;
+    padding: 15px;
+    font-weight: bold;
+    font-size: 15px;
+    line-height: 1.6;
+    display: none;
+}
+
+#feedback.correct-feedback {
+    display: block;
+    color: var(--green);
+    background: rgba(36,216,120,.09);
+    border: 1px solid rgba(36,216,120,.4);
+}
+
+#feedback.wrong-feedback {
+    display: block;
+    color: #ff6678;
+    background: rgba(255,38,63,.09);
+    border: 1px solid rgba(255,38,63,.4);
+}
+
+.game-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.keyboard-hint {
+    color: #777;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* ================================================
+   9. PAUSE SCREEN
+   ================================================ */
+
+#pauseScreen,
+#gameOverScreen {
+    text-align: center;
+    padding: 60px 15px;
+    position: relative;
+    z-index: 2;
+}
+
+.screen-title {
+    font-size: clamp(35px, 7vw, 55px);
+    color: var(--bright-red);
+    font-weight: 1000;
+    text-transform: uppercase;
+    margin: 15px 0;
+}
+
+.screen-description {
+    color: #aaa;
+    line-height: 1.7;
+}
+
+.final-score {
+    font-size: 65px;
+    font-weight: 1000;
+    color: white;
+    margin: 15px;
+}
+
+.new-record {
+    color: #e8bb60;
+    letter-spacing: 3px;
+    font-weight: bold;
+    margin: 15px;
+}
+
+/* ================================================
+   10. SCREEN ILLUMINATION FEEDBACK
+   ================================================ */
+
+#game.correct-glow {
+    box-shadow:
+        0 0 35px rgba(36,216,120,.35),
+        inset 0 0 55px rgba(36,216,120,.09);
+    border-color: var(--green);
+}
+
+#game.wrong-glow {
+    box-shadow:
+        0 0 35px rgba(255,38,63,.35),
+        inset 0 0 55px rgba(255,38,63,.10);
+    border-color: var(--bright-red);
+}
+
+/* ================================================
+   11. MOBILE RESPONSIVENESS
+   ================================================ */
+
+@media(max-width: 550px) {
+    body {
+        padding: 8px;
+        align-items: flex-start;
+    }
+
+    #game {
+        padding: 20px 13px;
+        min-height: 90vh;
+    }
+
+    .answers {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .answer-btn {
+        min-height: 62px;
+        padding: 12px;
+    }
+
+    .hud {
+        gap: 6px;
+    }
+
+    .hud-value {
+        font-size: 23px;
+    }
+
+    .question-panel {
+        padding: 23px 12px;
+    }
+
+    .game-controls {
+        flex-wrap: wrap;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main id="game" aria-label="Metal music trivia game">
+
+    <!-- =========================================
+         TITLE SCREEN
+         ========================================= -->
+
+    <section id="titleScreen">
+
+        <div class="header">
+            <div class="logo-small">The Ultimate Music Challenge</div>
+            <h1>SO YOU THINK<br>YOU KNOW <span>METAL?</span></h1>
+            <div class="subtitle">Only the loudest survive</div>
+        </div>
+
+        <div class="hero-icon" aria-hidden="true">🤘</div>
+
+        <p class="intro">
+            Think you know your metal? Put your music knowledge
+            to the test. From legendary bands to iconic albums,
+            see how long you can survive.
+        </p>
+
+        <div class="instructions">
+            <strong>HOW TO PLAY</strong><br>
+            ✦ Answer the multiple-choice trivia questions.<br>
+            ✦ Get a correct answer to earn +1 point.<br>
+            ✦ Wrong answers cost you one life.<br>
+            ✦ You have three lives. Make them count.<br>
+            ✦ Press P to pause at any time.
+        </div>
+
+        <div class="high-score-display" id="titleHighScore">
+            🏆 HIGH SCORE: 0
+        </div>
+
+        <button class="primary-btn" id="playButton">
+            ENTER THE PIT →
+        </button>
+
+        <div class="subtitle">No mercy. No skipping. Just metal.</div>
+
+    </section>
+
+
+    <!-- =========================================
+         GAME SCREEN
+         ========================================= -->
+
+    <section id="gameScreen" class="hidden" aria-label="Active trivia game">
+
+        <div class="header">
+            <div class="logo-small">The Metal Trivia Challenge</div>
+            <h1>KNOW YOUR <span>METAL</span></h1>
+        </div>
+
+        <div class="hud">
+
+            <div class="hud-box">
+                <div class="hud-label">Score</div>
+                <div class="hud-value" id="scoreValue">0</div>
+            </div>
+
+            <div class="hud-box">
+                <div class="hud-label">Lives</div>
+                <div class="hud-value" id="livesValue"
+                     aria-label="3 lives remaining">♥ ♥ ♥</div>
+            </div>
+
+            <div class="hud-box">
+                <div class="hud-label">Best</div>
+                <div class="hud-value" id="bestValue">0</div>
+            </div>
+
+        </div>
+
+        <div class="progress-row">
+            <span>Trivia progression</span>
+            <span id="questionNumber">QUESTION 1</span>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="question-panel">
+
+            <div class="question-category" id="category">
+                METAL HISTORY
+            </div>
+
+            <div id="questionText" aria-live="polite">
+                Loading question...
+            </div>
+
+        </div>
+
+        <div class="answers" id="answers"
+             role="group" aria-label="Choose your answer">
+
+            <button class="answer-btn" data-index="0">
+                <span class="answer-letter">1</span>
+                <span></span>
+            </button>
+
+            <button class="answer-btn" data-index="1">
+                <span class="answer-letter">2</span>
+                <span></span>
+            </button>
+
+            <button class="answer-btn" data-index="2">
+                <span class="answer-letter">3</span>
+                <span></span>
+            </button>
+
+            <button class="answer-btn" data-index="3">
+                <span class="answer-letter">4</span>
+                <span></span>
+            </button>
+
+        </div>
+
+        <div id="feedback" role="status" aria-live="assertive"></div>
+
+        <div class="game-controls">
+
+            <div class="keyboard-hint">
+                KEYS: 1–4 TO ANSWER<br>
+                P TO PAUSE
+            </div>
+
+            <button class="secondary-btn" id="pauseButton">
+                Ⅱ PAUSE
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================================
+         PAUSE SCREEN
+         ========================================= -->
+
+    <section id="pauseScreen" class="hidden">
+
+        <div class="hero-icon" aria-hidden="true">⏸</div>
+
+        <div class="screen-title">PAUSED</div>
+
+        <p class="screen-description">
+            Take a breather.<br>
+            The pit will be waiting.
+        </p>
+
+        <button class="primary-btn" id="resumeButton">
+            RESUME GAME
+        </button>
+
+        <button class="secondary-btn" id="quitButton">
+            QUIT TO MENU
+        </button>
+
+    </section>
+
+
+    <!-- =========================================
+         GAME OVER SCREEN
+         ========================================= -->
+
+    <section id="gameOverScreen" class="hidden">
+
+        <div class="hero-icon" aria-hidden="true">☠</div>
+
+        <div class="screen-title">GAME OVER</div>
+
+        <p class="screen-description">
+            The pit has claimed another victim.<br>
+            But legends never stop trying.
+        </p>
+
+        <div class="subtitle">YOUR FINAL SCORE</div>
+
+        <div class="final-score" id="finalScore">0</div>
+
+        <div class="new-record hidden" id="newRecord">
+            ★ NEW HIGH SCORE! ★
+        </div>
+
+        <div class="subtitle" id="finalBest">BEST SCORE: 0</div>
+
+        <button class="primary-btn" id="againButton">
+            PLAY AGAIN ↻
+        </button>
+
+        <button class="secondary-btn" id="menuButton">
+            MAIN MENU
+        </button>
+
+    </section>
+
+</main>
+
+
+<script>
+
+/* =================================================
+   SO YOU THINK YOU KNOW METAL?
+   VERSION 1.0
+
+   IMPORTANT:
+   All editable game settings and trivia questions
+   are stored below, in one easy-to-find location.
+   ================================================= */
+
+
+/* ================================================
+   1. GAME SETTINGS
+   Change these numbers to customize gameplay.
+   ================================================ */
+
+const SETTINGS = {
+
+    // How many wrong answers a player can get.
+    STARTING_LIVES: 3,
+
+    // How long correct/wrong feedback stays visible.
+    FEEDBACK_DURATION: 1700,
+
+    // How many questions are shown before the
+    // question bank is shuffled and recycled.
+    QUESTIONS_PER_CYCLE: 0,
+
+    // Local storage key for saving the high score.
+    STORAGE_KEY: "metalTriviaHighScore",
+
+    // Maximum number of lives displayed.
+    MAX_LIVES: 3
+
+};
+
+
+/* ================================================
+   2. TRIVIA QUESTION BANK
+
+   HOW TO ADD QUESTIONS:
+
+   Copy an existing question object.
+
+   category = question topic
+   question = actual trivia question
+   answers = exactly four possible answers
+   correct = position of the correct answer
+
+   IMPORTANT:
+   Correct answer positions start at ZERO:
+   0 = first answer
+   1 = second answer
+   2 = third answer
+   3 = fourth answer
+
+   Questions are shuffled automatically.
+   ================================================ */
+
+const QUESTIONS = [
+
+    {
+        category: "METAL HISTORY",
+        question: "Which band is widely credited with helping pioneer heavy metal?",
+        answers: ["Black Sabbath", "Metallica", "Iron Maiden", "Slayer"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Who is the lead vocalist of Motionless in White?",
+        answers: ["Danny Worsnop", "Chris Motionless", "Andy Biersack", "Spencer Charnas"],
+        correct: 1
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released the album 'Iowa'?",
+        answers: ["Korn", "Slipknot", "Mudvayne", "Limp Bizkit"],
+        correct: 1
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "What is the name of Black Veil Brides' lead vocalist?",
+        answers: ["Ronnie Radke", "Chris Motionless", "Andy Biersack", "Oli Sykes"],
+        correct: 2
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released the album 'Sempiternal'?",
+        answers: ["Bring Me The Horizon", "Architects", "The Amity Affliction", "Parkway Drive"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "What year was Metallica formed?",
+        answers: ["1978", "1981", "1985", "1989"],
+        correct: 1
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Who is the lead vocalist of Slipknot?",
+        answers: ["Corey Taylor", "Shawn Crahan", "Jim Root", "Mick Thomson"],
+        correct: 0
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released 'The Silver Scream'?",
+        answers: ["Motionless in White", "Ice Nine Kills", "Falling in Reverse", "Black Veil Brides"],
+        correct: 1
+    },
+
+    {
+        category: "METAL SUBGENRES",
+        question: "Which genre is characterized by breakdowns and a blend of metal and hardcore punk?",
+        answers: ["Power metal", "Metalcore", "Doom metal", "Glam metal"],
+        correct: 1
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Who is the vocalist of Bring Me The Horizon?",
+        answers: ["Sam Carter", "Oli Sykes", "Matt Heafy", "Jesse Leach"],
+        correct: 1
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released 'The Black Parade'?",
+        answers: ["My Chemical Romance", "Fall Out Boy", "Panic! At The Disco", "AFI"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "What is the name of Three Days Grace's original lead vocalist?",
+        answers: ["Adam Gontier", "Matt Walst", "Chester Bennington", "Shawn Morgan"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "Which band released the song 'Raining Blood'?",
+        answers: ["Megadeth", "Anthrax", "Slayer", "Pantera"],
+        correct: 2
+    },
+
+    {
+        category: "ALBUMS",
+        question: "What is the debut studio album by Black Sabbath?",
+        answers: ["Paranoid", "Master of Reality", "Black Sabbath", "Sabbath Bloody Sabbath"],
+        correct: 2
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band features vocalist Courtney LaPlante?",
+        answers: ["Spiritbox", "Jinjer", "In This Moment", "Halestorm"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Who is the vocalist of The Amity Affliction?",
+        answers: ["Joel Birch", "Ahren Stringer", "Marcus Bridge", "Jamie Hails"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "Which band is known for the mascot Eddie?",
+        answers: ["Judas Priest", "Iron Maiden", "Motörhead", "Kiss"],
+        correct: 1
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released 'Hybrid Theory'?",
+        answers: ["Linkin Park", "Korn", "Deftones", "System of a Down"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band is associated with the song 'Popular Monster'?",
+        answers: ["Falling in Reverse", "Motionless in White", "Asking Alexandria", "Bad Omens"],
+        correct: 0
+    },
+
+    {
+        category: "METAL SUBGENRES",
+        question: "Which subgenre is especially associated with extremely low tunings and downtuned guitars?",
+        answers: ["Djent", "Hair metal", "Traditional heavy metal", "Speed metal"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band released the song 'Duality'?",
+        answers: ["Slipknot", "Mudvayne", "Korn", "Disturbed"],
+        correct: 0
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released 'Holy Hell'?",
+        answers: ["Architects", "While She Sleeps", "Parkway Drive", "The Devil Wears Prada"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "Which guitarist is famously associated with the band Pantera?",
+        answers: ["Dimebag Darrell", "Kirk Hammett", "Randy Rhoads", "Zakk Wylde"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "What is the name of Evanescence's lead vocalist?",
+        answers: ["Sharon den Adel", "Amy Lee", "Lzzy Hale", "Maria Brink"],
+        correct: 1
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band released the song 'Can You Feel My Heart'?",
+        answers: ["Bring Me The Horizon", "Bad Omens", "Architects", "I Prevail"],
+        correct: 0
+    },
+
+    {
+        category: "ALBUMS",
+        question: "Which band released the album 'Meteora'?",
+        answers: ["Linkin Park", "Deftones", "System of a Down", "Disturbed"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band features the vocalist Spencer Charnas?",
+        answers: ["Ice Nine Kills", "Falling in Reverse", "Motionless in White", "Crown the Empire"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "Which band is known for the song 'Ace of Spades'?",
+        answers: ["Motörhead", "Black Sabbath", "Judas Priest", "Saxon"],
+        correct: 0
+    },
+
+    {
+        category: "BAND KNOWLEDGE",
+        question: "Which band released 'The Drug in Me Is You'?",
+        answers: ["Falling in Reverse", "Escape the Fate", "Asking Alexandria", "Black Veil Brides"],
+        correct: 0
+    },
+
+    {
+        category: "METAL HISTORY",
+        question: "What instrument does Geezer Butler play in Black Sabbath?",
+        answers: ["Drums", "Bass guitar", "Lead guitar", "Keyboards"],
+        correct: 1
+    }
+
+];
+
+
+/* ================================================
+   3. GAME VARIABLES
+
+   These variables keep track of the current game.
+   ================================================ */
+
+let score = 0;
+let lives = SETTINGS.STARTING_LIVES;
+let highScore = loadHighScore();
+
+let currentQuestion = null;
+let questionNumber = 0;
+
+let questionPool = [];
+let answerLocked = false;
+let isPaused = false;
+let gameActive = false;
+let feedbackTimer = null;
+
+
+/* ================================================
+   4. CONNECT HTML ELEMENTS TO JAVASCRIPT
+
+   This makes it easier to update the game screen.
+   ================================================ */
+
+const game = document.getElementById("game");
+
+const titleScreen = document.getElementById("titleScreen");
+const gameScreen = document.getElementById("gameScreen");
+const pauseScreen = document.getElementById("pauseScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+
+const scoreValue = document.getElementById("scoreValue");
+const livesValue = document.getElementById("livesValue");
+const bestValue = document.getElementById("bestValue");
+
+const questionText = document.getElementById("questionText");
+const category = document.getElementById("category");
+const questionNumberDisplay = document.getElementById("questionNumber");
+
+const progressFill = document.getElementById("progressFill");
+const feedback = document.getElementById("feedback");
+
+const answerButtons = [
+    ...document.querySelectorAll(".answer-btn")
+];
+
+
+/* ================================================
+   5. HIGH SCORE STORAGE
+
+   localStorage remembers the player's best score
+   even after the browser is closed.
+   ================================================ */
+
+function loadHighScore() {
+
+    try {
+        const saved = localStorage.getItem(SETTINGS.STORAGE_KEY);
+        return Math.max(0, Number(saved) || 0);
+    } catch (error) {
+        return 0;
+    }
+
+}
+
+
+function saveHighScore() {
+
+    try {
+        localStorage.setItem(
+            SETTINGS.STORAGE_KEY,
+            String(highScore)
+        );
+    } catch (error) {
+        // The game can still work if storage is unavailable.
+    }
+
+}
+
+
+/* ================================================
+   6. UPDATE THE SCOREBOARD
+
+   This function updates score, lives, and record.
+   ================================================ */
+
+function updateHUD() {
+
+    scoreValue.textContent = score;
+
+    const safeLives = Math.max(0, lives);
+
+    livesValue.textContent =
+        "♥ ".repeat(safeLives).trim() || "—";
+
+    livesValue.setAttribute(
+        "aria-label",
+        safeLives + " lives remaining"
+    );
+
+    bestValue.textContent = highScore;
+
+    document.getElementById("titleHighScore").textContent =
+        "🏆 HIGH SCORE: " + highScore;
+
+    // Progress indicates how many questions have been answered.
+    // It resets as the game cycles through the question bank.
+
+    const progress =
+        ((questionNumber - 1) % QUESTIONS.length + 1)
+        / QUESTIONS.length * 100;
+
+    progressFill.style.width = progress + "%";
+
+    questionNumberDisplay.textContent =
+        "QUESTION " + questionNumber;
+
+}
+
+
+/* ================================================
+   7. SHUFFLE QUESTIONS AND ANSWERS
+
+   Fisher-Yates shuffle randomizes the order.
+   Every question gets shuffled answer choices too.
+   ================================================ */
+
+function shuffleArray(array) {
+
+    const shuffled = [...array];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [shuffled[i], shuffled[j]] =
+            [shuffled[j], shuffled[i]];
+
+    }
+
+    return shuffled;
+
+}
+
+
+function getNextQuestion() {
+
+    // When the current pool is empty, create a new
+    // shuffled cycle of the full question bank.
+
+    if (questionPool.length === 0) {
+        questionPool = shuffleArray(QUESTIONS);
+    }
+
+    return questionPool.pop();
+
+}
+
+
+/* ================================================
+   8. START A NEW GAME
+
+   Reset the score and lives, then load the first
+   random question.
+   ================================================ */
+
+function startGame() {
+
+    clearTimeout(feedbackTimer);
+
+    score = 0;
+    lives = SETTINGS.STARTING_LIVES;
+    questionNumber = 0;
+
+    answerLocked = false;
+    isPaused = false;
+    gameActive = true;
+
+    questionPool = [];
+
+    game.classList.remove("correct-glow", "wrong-glow");
+
+    showScreen("game");
+
+    updateHUD();
+
+    loadQuestion();
+
+}
+
+
+/* ================================================
+   9. SCREEN NAVIGATION
+
+   Only one main screen is visible at a time.
+   ================================================ */
+
+function showScreen(screen) {
+
+    titleScreen.classList.toggle("hidden", screen !== "title");
+    gameScreen.classList.toggle("hidden", screen !== "game");
+    pauseScreen.classList.toggle("hidden", screen !== "pause");
+    gameOverScreen.classList.toggle("hidden", screen !== "gameover");
+
+}
+
+
+/* ================================================
+   10. LOAD A QUESTION
+
+   Randomly select a question, shuffle its answers,
+   and display four answer buttons.
+   ================================================ */
+
+function loadQuestion() {
+
+    if (!gameActive || isPaused) return;
+
+    answerLocked = false;
+
+    feedback.className = "";
+    feedback.textContent = "";
+
+    game.classList.remove("correct-glow", "wrong-glow");
+
+    currentQuestion = getNextQuestion();
+
+    questionNumber++;
+
+    // Convert each answer into an object that keeps
+    // track of whether it is the correct answer.
+
+    let shuffledAnswers = currentQuestion.answers.map(
+        (answer, index) => ({
+            text: answer,
+            isCorrect: index === currentQuestion.correct
+        })
+    );
+
+    shuffledAnswers = shuffleArray(shuffledAnswers);
+
+    currentQuestion.shuffledAnswers = shuffledAnswers;
+
+    category.textContent = currentQuestion.category;
+
+    questionText.textContent = currentQuestion.question;
+
+    // Put each shuffled answer into its corresponding button.
+
+    answerButtons.forEach((button, index) => {
+
+        button.disabled = false;
+
+        button.classList.remove(
+            "correct",
+            "wrong",
+            "reveal"
+        );
+
+        button.querySelector("span:last-child").textContent =
+            shuffledAnswers[index].text;
+
+        button.setAttribute(
+            "aria-label",
+            "Answer " + (index + 1) + ": " +
+            shuffledAnswers[index].text
+        );
+
+    });
+
+    updateHUD();
+
+}
+
+
+/* ================================================
+   11. CHECK THE PLAYER'S ANSWER
+
+   Correct = add one point.
+   Incorrect = remove one life.
+   No points are awarded for wrong answers.
+   ================================================ */
+
+function selectAnswer(index) {
+
+    if (!gameActive || isPaused || answerLocked) return;
+
+    if (index < 0 || index > 3) return;
+
+    answerLocked = true;
+
+    // Prevent the player from selecting multiple answers.
+
+    answerButtons.forEach(button => {
+        button.disabled = true;
+    });
+
+    const selected = currentQuestion.shuffledAnswers[index];
+
+    const correctIndex =
+        currentQuestion.shuffledAnswers.findIndex(
+            answer => answer.isCorrect
+        );
+
+    const correctAnswer =
+        currentQuestion.shuffledAnswers[correctIndex].text;
+
+    if (selected.isCorrect) {
+
+        // CORRECT ANSWER
+
+        score++;
+
+        // Save a new record immediately when it is reached.
+
+        if (score > highScore) {
+            highScore = score;
+            saveHighScore();
+        }
+
+        answerButtons[index].classList.add("correct");
+
+        game.classList.add("correct-glow");
+
+        feedback.className = "correct-feedback";
+
+        feedback.textContent =
+            "✓ CORRECT! +1 POINT. You're a metal encyclopedia!";
+
+    } else {
+
+        // INCORRECT ANSWER
+
+        lives--;
+
+        answerButtons[index].classList.add("wrong");
+
+        answerButtons[correctIndex].classList.add("reveal");
+
+        game.classList.add("wrong-glow");
+
+        feedback.className = "wrong-feedback";
+
+        feedback.textContent =
+            "✕ INCORRECT! The correct answer was: " +
+            correctAnswer + ". No points awarded.";
+
+    }
+
+    updateHUD();
+
+    // Wait before moving to the next question so the
+    // player has time to see the feedback.
+
+    feedbackTimer = setTimeout(() => {
+
+        if (!gameActive || isPaused) return;
+
+        if (lives <= 0) {
+
+            endGame();
+
+        } else {
+
+            loadQuestion();
+
+        }
+
+    }, SETTINGS.FEEDBACK_DURATION);
+
+}
+
+
+/* ================================================
+   12. END THE GAME
+
+   This screen appears when all lives are lost.
+   Show the final score and any new high score.
+   ================================================ */
+
+function endGame() {
+
+    gameActive = false;
+    answerLocked = true;
+
+    clearTimeout(feedbackTimer);
+
+    game.classList.remove("correct-glow", "wrong-glow");
+
+    const finalScore = document.getElementById("finalScore");
+
+    const newRecord = document.getElementById("newRecord");
+
+    finalScore.textContent = score;
+
+    newRecord.classList.toggle("hidden", score <= 0 || score !== highScore);
+
+    document.getElementById("finalBest").textContent =
+        "BEST SCORE: " + highScore;
+
+    showScreen("gameover");
+
+}
+
+
+/* ================================================
+   13. PAUSE AND RESUME
+
+   The P key and pause button both call these
+   functions. The game timer is stopped on pause.
+   ================================================ */
+
+function pauseGame() {
+
+    if (!gameActive || isPaused) return;
+
+    isPaused = true;
+
+    clearTimeout(feedbackTimer);
+
+    showScreen("pause");
+
+    document.getElementById("resumeButton").focus();
+
+}
+
+
+function resumeGame() {
+
+    if (!gameActive || !isPaused) return;
+
+    isPaused = false;
+
+    showScreen("game");
+
+    // If an answer was already selected, continue its
+    // feedback period before loading another question.
+    if (answerLocked) {
+
+        if (lives <= 0) {
+
+            endGame();
+
+        } else {
+
+            feedbackTimer = setTimeout(
+                loadQuestion,
+                SETTINGS.FEEDBACK_DURATION
+            );
+
+        }
+
+    }
+
+}
+
+
+/* ================================================
+   14. QUIT TO MAIN MENU
+   ================================================ */
+
+function returnToMenu() {
+
+    clearTimeout(feedbackTimer);
+
+    gameActive = false;
+    isPaused = false;
+    answerLocked = false;
+
+    game.classList.remove("correct-glow", "wrong-glow");
+
+    updateHUD();
+
+    showScreen("title");
+
+}
+
+
+/* ================================================
+   15. BUTTON EVENT LISTENERS
+
+   Connect all buttons to their game actions.
+   ================================================ */
+
+document.getElementById("playButton").addEventListener(
+    "click", startGame
+);
+
+document.getElementById("againButton").addEventListener(
+    "click", startGame
+);
+
+document.getElementById("pauseButton").addEventListener(
+    "click", pauseGame
+);
+
+document.getElementById("resumeButton").addEventListener(
+    "click", resumeGame
+);
+
+document.getElementById("quitButton").addEventListener(
+    "click", returnToMenu
+);
+
+document.getElementById("menuButton").addEventListener(
+    "click", returnToMenu
+);
+
+
+// Each answer button checks the answer at its position.
+
+answerButtons.forEach((button, index) => {
+
+    button.addEventListener("click", () => {
+        selectAnswer(index);
+    });
+
+});
+
+
+/* ================================================
+   16. KEYBOARD CONTROLS
+
+   1, 2, 3, 4 = answer choices
+   P = pause or resume
+   Enter/Space = normal button activation
+
+   Keyboard shortcuts don't interfere with buttons
+   or text input controls.
+   ================================================ */
+
+document.addEventListener("keydown", event => {
+
+    // Don't activate shortcuts when the player is
+    // typing inside an input or text area.
+
+    if (
+        event.target.matches("input, textarea, select") ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey
+    ) {
+        return;
+    }
+
+    const key = event.key.toLowerCase();
+
+    // P toggles pause and resume.
+
+    if (key === "p") {
+
+        event.preventDefault();
+
+        if (isPaused) {
+            resumeGame();
+        } else {
+            pauseGame();
+        }
+
+        return;
+
+    }
+
+    // Only accept number keys during active gameplay.
+
+    if (!gameActive || isPaused || answerLocked) return;
+
+    if (["1", "2", "3", "4"].includes(key)) {
+
+        event.preventDefault();
+
+        selectAnswer(Number(key) - 1);
+
+    }
+
+});
+
+
+/* ================================================
+   17. AUTOMATIC TAB PAUSING
+
+   If the player switches to another browser tab,
+   pause the game automatically.
+
+   When the player returns, the game stays paused
+   until they choose to resume.
+   ================================================ */
+
+document.addEventListener("visibilitychange", () => {
+
+    if (document.hidden && gameActive && !isPaused) {
+
+        pauseGame();
+
+    }
+
+});
+
+
+/* ================================================
+   18. INITIALIZE THE GAME
+
+   Load the saved high score and display the title
+   screen when the HTML page first opens.
+   ================================================ */
+
+updateHUD();
+
+showScreen("title");
+
+</script>
+
+</body>
+</html>
