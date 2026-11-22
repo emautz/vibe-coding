@@ -1,0 +1,703 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Band Builder - Metalcore Clicker</title>
+
+<style>
+:root {
+  --bg: #100d14;
+  --panel: #211a27;
+  --red: #e34858;
+  --red-dark: #8d2335;
+  --text: #f7f1f8;
+  --muted: #b9adbf;
+  --gold: #f0c56e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #442033, #100d14 55%);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+button { font: inherit; }
+
+.container {
+  max-width: 1050px;
+  margin: auto;
+  padding: 25px 16px 45px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.eyebrow {
+  color: var(--red);
+  font-weight: bold;
+  letter-spacing: 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: clamp(38px, 7vw, 65px);
+  text-transform: uppercase;
+  margin: 10px 0;
+}
+
+h1 span { color: var(--red); }
+
+.subtitle { color: var(--muted); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.stat, .panel {
+  background: var(--panel);
+  border: 1px solid #443448;
+  border-radius: 17px;
+  padding: 20px;
+  box-shadow: 0 10px 30px #0005;
+}
+
+.stat { text-align: center; }
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.stat-value {
+  display: block;
+  font-size: clamp(25px, 6vw, 45px);
+  font-weight: 900;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.panel h2 { margin-top: 0; }
+
+.stage {
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.stage p { color: var(--muted); }
+
+.big-button {
+  width: min(280px, 75vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px solid #f17880;
+  background: radial-gradient(circle at 35% 25%, #ff7882, #bd263e 60%, #64172d);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 0 0 10px #e3485822, 0 15px 40px #0009;
+  margin: 15px auto;
+  transition: transform .1s;
+}
+
+.big-button:active { transform: scale(.95); }
+
+.big-button:focus-visible,
+.buy-button:focus-visible,
+.reset-button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 5px;
+}
+
+.music-icon {
+  display: block;
+  font-size: 75px;
+}
+
+.button-copy {
+  display: block;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.hint { font-size: 13px; }
+
+.helper-list {
+  display: grid;
+  gap: 11px;
+  margin-top: 18px;
+}
+
+.helper {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+  background: #100d16;
+  border: 1px solid #443448;
+}
+
+.helper h3 { margin: 0; font-size: 16px; }
+
+.description {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0;
+}
+
+.owned {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.buy-button {
+  background: linear-gradient(135deg, #e34858, #98283e);
+  border: none;
+  color: white;
+  border-radius: 9px;
+  padding: 10px;
+  font-weight: bold;
+  min-width: 105px;
+  cursor: pointer;
+}
+
+.buy-button span {
+  display: block;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.buy-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.save-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reset-button {
+  background: transparent;
+  color: #ff9aa3;
+  border: 1px solid #a84253;
+  border-radius: 9px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.offline {
+  padding: 14px;
+  background: #382026;
+  border: 1px solid #87505a;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+.offline[hidden] { display: none; }
+
+.float-one {
+  position: absolute;
+  color: #ff8790;
+  font-size: 24px;
+  font-weight: bold;
+  pointer-events: none;
+  animation: floatUp .8s forwards;
+}
+
+@keyframes floatUp {
+  to {
+    transform: translateY(-75px);
+    opacity: 0;
+  }
+}
+
+@media(max-width: 750px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div class="eyebrow">From garage practice to world domination</div>
+  <h1>Band <span>Builder</span></h1>
+  <p class="subtitle">Build your metalcore empire. One fan at a time.</p>
+</header>
+
+<div id="offline" class="offline" role="status" hidden></div>
+
+<section class="stats">
+  <div class="stat">
+    <div class="stat-label">Total Fans</div>
+    <strong class="stat-value" id="fans">0</strong>
+  </div>
+
+  <div class="stat">
+    <div class="stat-label">Fans Per Second</div>
+    <strong class="stat-value" id="rate">0</strong>
+  </div>
+</section>
+
+<div class="layout">
+
+<section class="panel stage">
+  <h2>Make Some Noise</h2>
+  <p>Every click gets your band one new fan.</p>
+
+  <button class="big-button" id="makeFan" type="button"
+          aria-label="Make one fan">
+    <span class="music-icon" aria-hidden="true">♫</span>
+    <span class="button-copy">MAKE A FAN</span>
+  </button>
+
+  <p class="hint">Click, tap, or press Space / Enter</p>
+
+  <div id="floatLayer" aria-hidden="true"></div>
+  <p id="announcement" class="sr-only" aria-live="polite"></p>
+</section>
+
+<section class="panel">
+  <h2>The Crew</h2>
+  <p style="color:#b9adbf;font-size:13px">
+    Hire helpers to grow your fanbase automatically.
+  </p>
+
+  <div class="helper-list" id="helpers"></div>
+</section>
+
+</div>
+
+<div class="footer">
+  <span class="save-status" id="saveStatus">
+    Game saves automatically on this device.
+  </span>
+  <button class="reset-button" id="reset">Start Over</button>
+</div>
+
+</div>
+
+<script>
+// ======================================================
+// BAND BUILDER v1.0
+// All game data is stored locally in your browser.
+// No external libraries or servers are used.
+//
+// EDITABLE GAME CONTENT:
+// Change helper names, descriptions, prices, production,
+// and price increases here.
+// ======================================================
+
+const HELPERS = [
+  {
+    id: "bass",
+    name: "Bass Guitarist",
+    description: "Lays down the low end.",
+    baseCost: 15,
+    production: 0.2,
+    growth: 1.15
+  },
+  {
+    id: "drummer",
+    name: "Drummer",
+    description: "Keeps the breakdowns moving.",
+    baseCost: 100,
+    production: 1,
+    growth: 1.15
+  },
+  {
+    id: "lead",
+    name: "Lead Guitarist",
+    description: "Writes the riffs people remember.",
+    baseCost: 500,
+    production: 5,
+    growth: 1.15
+  },
+  {
+    id: "vocalist",
+    name: "Vocalist",
+    description: "Turns every chorus into an anthem.",
+    baseCost: 2500,
+    production: 25,
+    growth: 1.15
+  },
+  {
+    id: "manager",
+    name: "Band Manager",
+    description: "Books bigger shows and bigger crowds.",
+    baseCost: 12000,
+    production: 120,
+    growth: 1.15
+  }
+];
+
+// ======================================================
+// GAME SETTINGS
+// ======================================================
+
+const SAVE_KEY = "metalcoreBandBuilder_v1";
+const MAX_OFFLINE_SECONDS = 8 * 60 * 60;
+
+function newGame() {
+  return {
+    fans: 0,
+    owned: Object.fromEntries(
+      HELPERS.map(h => [h.id, 0])
+    ),
+    lastSavedAt: Date.now()
+  };
+}
+
+let game = newGame();
+
+// ======================================================
+// PAGE ELEMENTS
+// ======================================================
+
+const fansDisplay = document.getElementById("fans");
+const rateDisplay = document.getElementById("rate");
+const helperContainer = document.getElementById("helpers");
+const offlineDisplay = document.getElementById("offline");
+const saveStatus = document.getElementById("saveStatus");
+
+// ======================================================
+// NUMBER FORMATTING
+// Displays large values in readable form.
+// Examples: 1.25 million, 3.5 billion.
+// ======================================================
+
+function formatNumber(number) {
+  if (!Number.isFinite(number)) return "∞";
+
+  const units = [
+    [1e12, "trillion"],
+    [1e9, "billion"],
+    [1e6, "million"],
+    [1e3, "thousand"]
+  ];
+
+  for (const [limit, name] of units) {
+    if (Math.abs(number) >= limit) {
+      return `${Number((number / limit).toFixed(2))} ${name}`;
+    }
+  }
+
+  if (number >= 100) return Math.floor(number).toLocaleString();
+  if (number >= 10) return Number(number.toFixed(1)).toLocaleString();
+
+  return Number(number.toFixed(2)).toLocaleString();
+}
+
+// ======================================================
+// PASSIVE PRODUCTION
+// Calculates how many fans the band generates per second.
+// ======================================================
+
+function getRate() {
+  return HELPERS.reduce((total, helper) => {
+    return total + game.owned[helper.id] * helper.production;
+  }, 0);
+}
+
+// ======================================================
+// HELPER PRICING
+// Each additional helper costs more than the previous one.
+// ======================================================
+
+function getCost(helper) {
+  return Math.ceil(
+    helper.baseCost *
+    Math.pow(helper.growth, game.owned[helper.id])
+  );
+}
+
+// ======================================================
+// UPDATE THE GAME DISPLAY
+// Refreshes the statistics and shop after game changes.
+// ======================================================
+
+function render() {
+  fansDisplay.textContent = formatNumber(game.fans);
+  rateDisplay.textContent = formatNumber(getRate());
+
+  helperContainer.replaceChildren();
+
+  HELPERS.forEach(helper => {
+    const owned = game.owned[helper.id];
+    const cost = getCost(helper);
+
+    const card = document.createElement("article");
+    card.className = "helper";
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("h3");
+    title.textContent = helper.name;
+
+    const description = document.createElement("p");
+    description.className = "description";
+    description.textContent =
+      `${formatNumber(helper.production)} fans per second each`;
+
+    const count = document.createElement("div");
+    count.className = "owned";
+    count.textContent = `Owned: ${owned}`;
+
+    details.append(title, description, count);
+
+    const button = document.createElement("button");
+    button.className = "buy-button";
+    button.type = "button";
+    button.disabled = game.fans < cost;
+    button.innerHTML =
+      `Hire <span>${formatNumber(cost)} fans</span>`;
+
+    button.setAttribute(
+      "aria-label",
+      `Hire ${helper.name} for ${formatNumber(cost)} fans`
+    );
+
+    button.addEventListener("click", () => buyHelper(helper.id));
+
+    card.append(details, button);
+    helperContainer.append(card);
+  });
+}
+
+// ======================================================
+// MAIN CLICK BUTTON
+// Adds one fan each time the button is activated.
+// Native buttons already support Space and Enter.
+// ======================================================
+
+function makeFan() {
+  game.fans += 1;
+
+  document.getElementById("announcement").textContent =
+    `You now have ${formatNumber(game.fans)} fans.`;
+
+  // Respect the device's reduced-motion accessibility setting.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const floating = document.createElement("span");
+
+    floating.className = "float-one";
+    floating.textContent = "+1";
+    floating.style.left = `${40 + Math.random() * 20}%`;
+    floating.style.top = "50%";
+
+    document.getElementById("floatLayer").append(floating);
+
+    floating.addEventListener("animationend", () => {
+      floating.remove();
+    }, { once: true });
+  }
+
+  render();
+}
+
+document.getElementById("makeFan").addEventListener("click", makeFan);
+
+// ======================================================
+// BUY HELPERS
+// Subtracts the cost, adds the helper, and updates the UI.
+// ======================================================
+
+function buyHelper(id) {
+  const helper = HELPERS.find(h => h.id === id);
+
+  if (!helper) return;
+
+  const cost = getCost(helper);
+
+  if (game.fans < cost) return;
+
+  game.fans -= cost;
+  game.owned[id]++;
+
+  render();
+  saveGame();
+}
+
+// ======================================================
+// AUTOMATIC PRODUCTION
+// Every second, all hired helpers generate fans.
+// ======================================================
+
+setInterval(() => {
+  const production = getRate();
+
+  if (production > 0) {
+    game.fans += production;
+    render();
+  }
+}, 1000);
+
+// ======================================================
+// SAVE GAME
+// Saves the entire game and the current timestamp.
+// ======================================================
+
+function saveGame() {
+  game.lastSavedAt = Date.now();
+
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+
+    saveStatus.textContent =
+      `Saved at ${new Date().toLocaleTimeString()}`;
+  } catch (error) {
+    saveStatus.textContent =
+      "Unable to save. Browser storage may be unavailable.";
+  }
+}
+
+// ======================================================
+// LOAD GAME AND OFFLINE EARNINGS
+// Restores the previous game and calculates earnings.
+// Maximum offline time is eight hours.
+// ======================================================
+
+function loadGame() {
+  try {
+    const savedText = localStorage.getItem(SAVE_KEY);
+
+    if (!savedText) return;
+
+    const saved = JSON.parse(savedText);
+
+    if (!saved || typeof saved.fans !== "number" || !saved.owned) {
+      return;
+    }
+
+    game.fans = Math.max(0, saved.fans);
+
+    HELPERS.forEach(helper => {
+      const count = Number(saved.owned[helper.id]);
+
+      game.owned[helper.id] =
+        Number.isFinite(count) && count >= 0
+          ? Math.floor(count)
+          : 0;
+    });
+
+    const previousTime = Number(saved.lastSavedAt);
+
+    if (Number.isFinite(previousTime) && previousTime > 0) {
+      const secondsAway = Math.min(
+        MAX_OFFLINE_SECONDS,
+        Math.max(0, (Date.now() - previousTime) / 1000)
+      );
+
+      const earnings = getRate() * secondsAway;
+
+      if (earnings > 0) {
+        game.fans += earnings;
+
+        offlineDisplay.textContent =
+          `Welcome back! Your band earned ${formatNumber(earnings)} fans while you were away!`;
+
+        offlineDisplay.hidden = false;
+      }
+    }
+  } catch (error) {
+    game = newGame();
+  }
+}
+
+// ======================================================
+// AUTOMATIC SAVING
+// Saves every three seconds and when the page is closed.
+// ======================================================
+
+setInterval(saveGame, 3000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    saveGame();
+  }
+});
+
+window.addEventListener("pagehide", saveGame);
+
+// ======================================================
+// START OVER
+// Requires two separate confirmations before deleting.
+// ======================================================
+
+document.getElementById("reset").addEventListener("click", () => {
+  const first = confirm(
+    "Are you sure you want to start over and erase your band?"
+  );
+
+  if (!first) return;
+
+  const second = confirm(
+    "FINAL WARNING: All your progress will be permanently lost. Continue?"
+  );
+
+  if (!second) return;
+
+  game = newGame();
+
+  localStorage.removeItem(SAVE_KEY);
+
+  offlineDisplay.hidden = true;
+
+  render();
+  saveGame();
+});
+
+// ======================================================
+// INITIALIZE GAME
+// Load saved data, calculate offline earnings, and render.
+// ======================================================
+
+loadGame();
+render();
+saveGame();
+
+</script>
+</body>
+</html>
