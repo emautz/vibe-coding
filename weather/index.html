@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Weather Now</title>
+  <style>
+    /* v1.0 - Responsive visual design for Weather Now. */
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: rgba(22, 34, 54, .88);
+      --panel-soft: rgba(31, 47, 72, .72);
+      --line: rgba(190, 211, 239, .14);
+      --text: #f3f7ff;
+      --muted: #a9bad1;
+      --accent: #83d5ff;
+      --accent-strong: #38bdf8;
+      --danger: #ffb4b4;
+      --shadow: 0 22px 60px rgba(0,0,0,.28);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(31, 115, 164, .28), transparent 42%),
+        radial-gradient(ellipse at 90% 20%, rgba(91, 75, 160, .20), transparent 38%),
+        var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid #f6d98a;
+      outline-offset: 3px;
+    }
+    .shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 28px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      width: 48px; height: 48px; display: grid; place-items: center;
+      border-radius: 16px; font-size: 25px;
+      background: linear-gradient(145deg, #2d9dcc, #6559bd);
+      box-shadow: 0 8px 26px rgba(56,189,248,.22);
+    }
+    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); letter-spacing: -.04em; }
+    .tagline { color: var(--muted); margin: 3px 0 0; font-size: .9rem; }
+    .unit-switch { display: inline-flex; padding: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; }
+    .unit-switch button {
+      border: 0; color: var(--muted); background: transparent; border-radius: 999px;
+      min-width: 42px; padding: 8px 12px; font-weight: 750;
+    }
+    .unit-switch button[aria-pressed="true"] { color: #071522; background: var(--accent); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+    .search-panel { padding: 20px; margin-bottom: 18px; }
+    .search-row { display: flex; gap: 10px; }
+    .search-row input {
+      min-width: 0; flex: 1; color: var(--text); background: rgba(4, 12, 24, .62);
+      border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+    }
+    .search-row input::placeholder { color: #8498b2; }
+    .primary, .place-choice, .favorite-button, .remove-favorite {
+      border: 0; border-radius: 14px; font-weight: 750; transition: transform .16s ease, background .16s ease;
+    }
+    .primary { color: #061725; background: linear-gradient(135deg, #91e0ff, #72c6f3); padding: 0 22px; }
+    .primary:hover, .place-choice:hover, .favorite-button:hover, .remove-favorite:hover { transform: translateY(-1px); }
+    .status { min-height: 24px; margin: 12px 2px 0; color: var(--muted); font-size: .92rem; }
+    .status.error { color: var(--danger); }
+    .matches { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; margin-top: 12px; }
+    .place-choice { text-align: left; padding: 12px 14px; color: var(--text); background: var(--panel-soft); border: 1px solid var(--line); }
+    .place-choice span { display: block; }
+    .place-choice .place-name { font-weight: 800; }
+    .place-choice .place-detail { color: var(--muted); font-size: .82rem; margin-top: 3px; }
+    .favorites { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 2px 0; }
+    .favorites-label { color: var(--muted); font-size: .86rem; font-weight: 700; margin-right: 3px; }
+    .favorite-button, .remove-favorite {
+      padding: 8px 12px; color: var(--text); background: rgba(131,213,255,.12);
+      border: 1px solid rgba(131,213,255,.22); font-size: .86rem;
+    }
+    .favorite-button[aria-current="true"] { background: rgba(131,213,255,.25); border-color: var(--accent); }
+    .remove-favorite { padding: 4px 8px; margin-left: 5px; color: #ffd0d0; background: rgba(255,120,120,.1); border-color: rgba(255,120,120,.2); }
+    .weather { display: none; }
+    .weather.visible { display: block; }
+    .current-card { padding: clamp(20px, 4vw, 32px); overflow: hidden; position: relative; }
+    .current-card::after {
+      content: ""; position: absolute; width: 270px; height: 270px; right: -90px; top: -110px;
+      background: radial-gradient(circle, rgba(105,196,240,.16), transparent 68%); pointer-events: none;
+    }
+    .location-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; position: relative; z-index: 1; }
+    .location-name { margin: 0; font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: -.035em; }
+    .location-detail { color: var(--muted); margin: 5px 0 0; }
+    .save-button {
+      border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px;
+      background: rgba(255,255,255,.05); color: var(--text); white-space: nowrap;
+    }
+    .save-button[aria-pressed="true"] { color: #ffe5a0; border-color: rgba(255,229,160,.4); }
+    .current-main { display: flex; align-items: center; gap: clamp(18px, 5vw, 48px); margin-top: 26px; position: relative; z-index: 1; }
+    .weather-emoji { font-size: clamp(4rem, 12vw, 7rem); line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,.2)); }
+    .temperature { font-size: clamp(3.7rem, 12vw, 6.2rem); line-height: .95; font-weight: 800; letter-spacing: -.075em; }
+    .description { color: #d4e6f7; font-size: 1.1rem; margin-top: 9px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 28px; position: relative; z-index: 1; }
+    .metric { background: rgba(3, 12, 25, .35); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .metric-label { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 7px; }
+    .metric-value { font-size: clamp(1.05rem, 3vw, 1.35rem); font-weight: 800; }
+    .forecast-section { margin-top: 22px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
+    .section-heading h2 { margin: 0; font-size: 1.18rem; }
+    .section-heading p { color: var(--muted); font-size: .82rem; margin: 0; }
+    .forecast-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .day-card { padding: 16px 12px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+    .day-name { font-weight: 800; }
+    .day-date { color: var(--muted); font-size: .78rem; margin-top: 3px; }
+    .day-emoji { font-size: 2rem; margin: 12px 0 8px; }
+    .day-description { min-height: 34px; color: #d2dfed; font-size: .78rem; }
+    .day-temps { display: flex; justify-content: center; gap: 9px; margin-top: 10px; font-weight: 800; }
+    .day-temps .low { color: var(--muted); font-weight: 600; }
+    .precip { color: #9bdcff; font-size: .78rem; margin-top: 9px; }
+    .empty-state { color: var(--muted); text-align: center; padding: 30px 15px; }
+    footer { text-align: center; color: #8295ae; font-size: .8rem; margin-top: 24px; line-height: 1.6; }
+    footer a { color: var(--accent); }
+    .privacy { display: block; margin-top: 4px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 22px, 540px); padding-top: 22px; }
+      header { align-items: flex-start; }
+      .brand-mark { width: 42px; height: 42px; border-radius: 14px; }
+      .search-panel { padding: 15px; border-radius: 19px; }
+      .search-row { flex-direction: column; }
+      .primary { min-height: 48px; }
+      .current-card { border-radius: 20px; }
+      .metrics { gap: 7px; }
+      .metric { padding: 11px 9px; }
+      .metric-label { font-size: .72rem; }
+      .forecast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .day-card:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 390px) {
+      .tagline { font-size: .78rem; }
+      .current-main { gap: 14px; }
+      .metrics { grid-template-columns: 1fr; }
+      .metric { display: flex; justify-content: space-between; align-items: center; }
+      .metric-label { margin: 0; }
+      .forecast-grid { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">☀️</div>
+        <div>
+          <h1>Weather Now</h1>
+          <p class="tagline">A little forecast for wherever you are.</p>
+        </div>
+      </div>
+      <div class="unit-switch" role="group" aria-label="Temperature unit">
+        <button type="button" id="fahrenheitButton" aria-pressed="true">°F</button>
+        <button type="button" id="celsiusButton" aria-pressed="false">°C</button>
+      </div>
+    </header>
+
+    <section class="panel search-panel" aria-label="Find a place">
+      <form id="searchForm" class="search-row">
+        <label for="placeInput" class="visually-hidden" hidden>Town or city</label>
+        <input id="placeInput" type="search" autocomplete="off" placeholder="Enter a town or city…" aria-label="Town or city" required>
+        <button class="primary" type="submit">Search weather</button>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite">Search for a place to see its weather.</p>
+      <div id="matches" class="matches" aria-label="Matching places" hidden></div>
+      <div id="favorites" class="favorites" aria-label="Favorite places" hidden></div>
+    </section>
+
+    <section id="weather" class="weather" aria-live="polite">
+      <article class="panel current-card">
+        <div class="location-line">
+          <div>
+            <h2 id="locationName" class="location-name"></h2>
+            <p id="locationDetail" class="location-detail"></p>
+          </div>
+          <button id="saveButton" class="save-button" type="button" aria-pressed="false">☆ Add favorite</button>
+        </div>
+        <div class="current-main">
+          <div id="currentEmoji" class="weather-emoji" aria-hidden="true">🌤️</div>
+          <div>
+            <div id="currentTemp" class="temperature"></div>
+            <div id="currentDescription" class="description"></div>
+          </div>
+        </div>
+        <div class="metrics" aria-label="Current weather details">
+          <div class="metric"><span class="metric-label">Feels like</span><span id="feelsLike" class="metric-value"></span></div>
+          <div class="metric"><span class="metric-label">Wind</span><span id="wind" class="metric-value"></span></div>
+          <div class="metric"><span class="metric-label">Updated</span><span id="updated" class="metric-value"></span></div>
+        </div>
+      </article>
+
+      <section class="forecast-section" aria-labelledby="forecastTitle">
+        <div class="section-heading">
+          <h2 id="forecastTitle">Next five days</h2>
+          <p id="forecastUnit">Daily outlook</p>
+        </div>
+        <div id="forecastGrid" class="forecast-grid"></div>
+      </section>
+    </section>
+
+    <footer>
+      <span>Weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a></span>
+      <span class="privacy">Privacy: only the place name you enter and the selected place’s latitude and longitude are sent to Open-Meteo. No personal information is sent.</span>
+    </footer>
+  </main>
+
+  <script>
+    /*
+      Weather Now v1.0 - initial build.
+      External libraries: None. This app uses vanilla JavaScript and the browser's built-in
+      Fetch API, so there are no third-party scripts, packages, or build tools.
+    */
+
+    // EDITABLE CONTENT: Keep user-facing wording and weather-code descriptions together here.
+    // The labels below follow Open-Meteo's WMO weather interpretation codes.
+    const APP_CONTENT = {
+      appName: "Weather Now",
+      weatherCodes: {
+        0:  { description: "Clear sky", emoji: "☀️" },
+        1:  { description: "Mainly clear", emoji: "🌤️" },
+        2:  { description: "Partly cloudy", emoji: "⛅" },
+        3:  { description: "Overcast", emoji: "☁️" },
+        45: { description: "Fog", emoji: "🌫️" },
+        48: { description: "Rime fog", emoji: "🌫️" },
+        51: { description: "Light drizzle", emoji: "🌦️" },
+        53: { description: "Drizzle", emoji: "🌦️" },
+        55: { description: "Heavy drizzle", emoji: "🌧️" },
+        56: { description: "Light freezing drizzle", emoji: "🌧️" },
+        57: { description: "Freezing drizzle", emoji: "🌧️" },
+        61: { description: "Light rain", emoji: "🌦️" },
+        63: { description: "Rain", emoji: "🌧️" },
+        65: { description: "Heavy rain", emoji: "🌧️" },
+        66: { description: "Light freezing rain", emoji: "🌧️" },
+        67: { description: "Heavy freezing rain", emoji: "🌧️" },
+        71: { description: "Light snow", emoji: "🌨️" },
+        73: { description: "Snow", emoji: "❄️" },
+        75: { description: "Heavy snow", emoji: "❄️" },
+        77: { description: "Snow grains", emoji: "🌨️" },
+        80: { description: "Light rain showers", emoji: "🌦️" },
+        81: { description: "Rain showers", emoji: "🌧️" },
+        82: { description: "Heavy rain showers", emoji: "⛈️" },
+        85: { description: "Light snow showers", emoji: "🌨️" },
+        86: { description: "Heavy snow showers", emoji: "❄️" },
+        95: { description: "Thunderstorm", emoji: "⛈️" },
+        96: { description: "Thunderstorm with light hail", emoji: "⛈️" },
+        99: { description: "Thunderstorm with heavy hail", emoji: "⛈️" }
+      },
+      messages: {
+        emptySearch: "Enter a town or city to get started.",
+        noResults: "We couldn't find that place. Check the spelling or try a nearby town.",
+        serviceError: "Weather service couldn't be reached. Please check your connection and try again.",
+        noFavorites: "Your favorite places will appear here."
+      }
+    };
+
+    // All saved browser data uses the required "weather-" prefix.
+    const FAVORITES_KEY = "weather-favorites";
+    const UNIT_KEY = "weather-unit";
+
+    // Keep the currently selected place and display unit in simple in-memory variables.
+    let selectedPlace = null;
+    let temperatureUnit = readSavedUnit();
+    let favoritePlaces = readFavorites();
+
+    // Cache the page elements once so later functions can update them clearly.
+    const elements = {
+      searchForm: document.getElementById("searchForm"),
+      placeInput: document.getElementById("placeInput"),
+      status: document.getElementById("status"),
+      matches: document.getElementById("matches"),
+      favorites: document.getElementById("favorites"),
+      weather: document.getElementById("weather"),
+      locationName: document.getElementById("locationName"),
+      locationDetail: document.getElementById("locationDetail"),
+      saveButton: document.getElementById("saveButton"),
+      currentEmoji: document.getElementById("currentEmoji"),
+      currentTemp: document.getElementById("currentTemp"),
+      currentDescription: document.getElementById("currentDescription"),
+      feelsLike: document.getElementById("feelsLike"),
+      wind: document.getElementById("wind"),
+      updated: document.getElementById("updated"),
+      forecastGrid: document.getElementById("forecastGrid"),
+      fahrenheitButton: document.getElementById("fahrenheitButton"),
+      celsiusButton: document.getElementById("celsiusButton")
+    };
+
+    // Read saved favorites safely. If browser storage is unavailable or damaged, start empty.
+    function readFavorites() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+        return Array.isArray(saved) ? saved.filter(place =>
+          place && typeof place.name === "string" &&
+          Number.isFinite(Number(place.latitude)) &&
+          Number.isFinite(Number(place.longitude))
+        ) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    // Restore the last chosen temperature unit, defaulting to Fahrenheit.
+    function readSavedUnit() {
+      try {
+        return localStorage.getItem(UNIT_KEY) === "celsius" ? "celsius" : "fahrenheit";
+      } catch {
+        return "fahrenheit";
+      }
+    }
+
+    // Save favorites and unit preferences locally on this device only.
+    function saveFavorites() {
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoritePlaces)); }
+      catch { showStatus("Your browser couldn't save favorites. You can still use the weather search.", true); }
+    }
+
+    function saveUnit() {
+      try { localStorage.setItem(UNIT_KEY, temperatureUnit); } catch { /* App still works without storage. */ }
+    }
+
+    // Build a stable display label for a place returned by the geocoding service.
+    function placeDetails(place) {
+      return [place.admin1, place.country].filter(Boolean).join(", ");
+    }
+
+    // Convert an Open-Meteo WMO code into a friendly description and decorative emoji.
+    function weatherInfo(code) {
+      return APP_CONTENT.weatherCodes[Number(code)] || { description: "Weather conditions unavailable", emoji: "🌡️" };
+    }
+
+    // Keep status messages in one place and announce errors accessibly.
+    function showStatus(message, isError = false) {
+      elements.status.textContent = message;
+      elements.status.classList.toggle("error", isError);
+    }
+
+    // Convert temperatures only for display; the API returns Celsius by default.
+    function convertTemperature(celsius) {
+      if (celsius === null || celsius === undefined || Number.isNaN(Number(celsius))) return "—";
+      const value = temperatureUnit === "fahrenheit" ? (Number(celsius) * 9 / 5) + 32 : Number(celsius);
+      return `${Math.round(value)}°`;
+    }
+
+    // Show wind speed in the unit that best matches the selected temperature system.
+    function formatWind(kilometresPerHour) {
+      if (kilometresPerHour === null || kilometresPerHour === undefined) return "—";
+      if (temperatureUnit === "fahrenheit") {
+        return `${Math.round(Number(kilometresPerHour) / 1.60934)} mph`;
+      }
+      return `${Math.round(Number(kilometresPerHour))} km/h`;
+    }
+
+    // Format a date string from the API without relying on browser-specific date parsing.
+    function formatDay(dateString, options) {
+      const parts = dateString.split("-").map(Number);
+      const date = new Date(parts[0], parts[1] - 1, parts[2]);
+      return new Intl.DateTimeFormat(undefined, options).format(date);
+    }
+
+    // Search is deliberately user-triggered: this function runs only after the Search button/form.
+    async function searchPlaces(query) {
+      const cleanedQuery = query.trim();
+      if (!cleanedQuery) {
+        showStatus(APP_CONTENT.messages.emptySearch, true);
+        return;
+      }
+
+      showStatus("Searching...");
+      elements.matches.hidden = true;
+      elements.matches.replaceChildren();
+      elements.weather.classList.remove("visible");
+
+      try {
+        const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+        url.search = new URLSearchParams({
+          name: cleanedQuery,
+          count: "8",
+          language: "en",
+          format: "json"
+        }).toString();
+
+        const response = await fetch(url.toString(), { headers: { "Accept": "application/json" } });
+        if (!response.ok) throw new Error("Geocoding request failed");
+        const data = await response.json();
+        const results = Array.isArray(data.results) ? data.results : [];
+
+        if (results.length === 0) {
+          showStatus(APP_CONTENT.messages.noResults, true);
+          return;
+        }
+
+        // A single match can be opened immediately. Multiple matches become clear, keyboard-ready buttons.
+        if (results.length === 1) {
+          await selectPlace(normalizePlace(results[0]));
+          return;
+        }
+
+        showStatus("We found a few places. Choose the right one:");
+        elements.matches.hidden = false;
+        results.forEach(result => {
+          const place = normalizePlace(result);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "place-choice";
+          const name = document.createElement("span");
+          name.className = "place-name";
+          name.textContent = place.name;
+          const detail = document.createElement("span");
+          detail.className = "place-detail";
+          detail.textContent = place.details || "Region and country not listed";
+          button.append(name, detail);
+          button.addEventListener("click", () => selectPlace(place));
+          elements.matches.append(button);
+        });
+      } catch (error) {
+        console.error("Place search failed:", error);
+        showStatus(APP_CONTENT.messages.serviceError, true);
+      }
+    }
+
+    // Keep only the fields the app needs from a geocoding result.
+    function normalizePlace(result) {
+      return {
+        name: String(result.name || "Unknown place"),
+        admin1: result.admin1 ? String(result.admin1) : "",
+        country: result.country ? String(result.country) : "",
+        details: placeDetails(result),
+        latitude: Number(result.latitude),
+        longitude: Number(result.longitude),
+        timezone: result.timezone ? String(result.timezone) : "auto"
+      };
+    }
+
+    // Request current conditions and a seven-day daily forecast for the chosen coordinates.
+    // We display the next five calendar days after today, leaving today's conditions in the current panel.
+    async function selectPlace(place) {
+      selectedPlace = place;
+      showStatus("Searching...");
+      elements.matches.hidden = true;
+      elements.matches.replaceChildren();
+
+      try {
+        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        url.search = new URLSearchParams({
+          latitude: String(place.latitude),
+          longitude: String(place.longitude),
+          current: "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
+          daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum",
+          temperature_unit: "celsius",
+          wind_speed_unit: "kmh",
+          precipitation_unit: "mm",
+          timezone: "auto",
+          forecast_days: "7"
+        }).toString();
+
+        const response = await fetch(url.toString(), { headers: { "Accept": "application/json" } });
+        if (!response.ok) throw new Error("Forecast request failed");
+        const data = await response.json();
+        if (!data.current || !data.daily || !Array.isArray(data.daily.time)) throw new Error("Forecast data incomplete");
+
+        renderWeather(place, data);
+        showStatus(`Showing weather for ${place.name}.`);
+        renderFavorites();
+      } catch (error) {
+        console.error("Forecast request failed:", error);
+        showStatus(APP_CONTENT.messages.serviceError, true);
+        elements.weather.classList.remove("visible");
+      }
+    }
+
+    // Fill in the current conditions and create the five forecast cards using text-only DOM updates.
+    function renderWeather(place, data) {
+      const current = data.current;
+      const currentInfo = weatherInfo(current.weather_code);
+      elements.locationName.textContent = place.name;
+      elements.locationDetail.textContent = place.details || "Selected location";
+      elements.currentEmoji.textContent = currentInfo.emoji;
+      elements.currentTemp.textContent = convertTemperature(current.temperature_2m);
+      elements.currentDescription.textContent = currentInfo.description;
+      elements.feelsLike.textContent = convertTemperature(current.apparent_temperature);
+      elements.wind.textContent = formatWind(current.wind_speed_10m);
+      elements.updated.textContent = current.time ? current.time.slice(11, 16) : "Now";
+      elements.saveButton.setAttribute("aria-pressed", String(isFavorite(place)));
+      elements.saveButton.textContent = isFavorite(place) ? "★ Saved" : "☆ Add favorite";
+
+      elements.forecastGrid.replaceChildren();
+      const today = data.daily.time[0];
+      const futureIndexes = data.daily.time.map((date, index) => ({ date, index })).filter(item => item.date > today).slice(0, 5);
+
+      futureIndexes.forEach(({ date, index }) => {
+        const info = weatherInfo(data.daily.weather_code[index]);
+        const high = convertTemperature(data.daily.temperature_2m_max[index]);
+        const low = convertTemperature(data.daily.temperature_2m_min[index]);
+        const probability = data.daily.precipitation_probability_max[index];
+        const snowfall = Number(data.daily.snowfall_sum?.[index] || 0);
+        const precipLabel = snowfall > 0 ? "Snow chance" : "Rain chance";
+
+        const card = document.createElement("article");
+        card.className = "day-card";
+        const day = document.createElement("div");
+        day.className = "day-name";
+        day.textContent = formatDay(date, { weekday: "short" });
+        const dateLabel = document.createElement("div");
+        dateLabel.className = "day-date";
+        dateLabel.textContent = formatDay(date, { month: "short", day: "numeric" });
+        const emoji = document.createElement("div");
+        emoji.className = "day-emoji";
+        emoji.setAttribute("aria-hidden", "true");
+        emoji.textContent = info.emoji;
+        const description = document.createElement("div");
+        description.className = "day-description";
+        description.textContent = info.description;
+        const temps = document.createElement("div");
+        temps.className = "day-temps";
+        const highSpan = document.createElement("span");
+        highSpan.textContent = high;
+        const lowSpan = document.createElement("span");
+        lowSpan.className = "low";
+        lowSpan.textContent = low;
+        temps.append(highSpan, lowSpan);
+        const precip = document.createElement("div");
+        precip.className = "precip";
+        precip.textContent = `${precipLabel}: ${probability == null ? "—" : `${probability}%`}`;
+        card.append(day, dateLabel, emoji, description, temps, precip);
+        elements.forecastGrid.append(card);
+      });
+
+      elements.weather.classList.add("visible");
+      updateUnitButtons();
+    }
+
+    // Check whether a place is already saved, comparing coordinates to avoid duplicate favorites.
+    function isFavorite(place) {
+      return favoritePlaces.some(item =>
+        Math.abs(Number(item.latitude) - Number(place.latitude)) < 0.0001 &&
+        Math.abs(Number(item.longitude) - Number(place.longitude)) < 0.0001
+      );
+    }
+
+    // Add or remove the currently displayed place from the user's local favorites.
+    function toggleFavorite() {
+      if (!selectedPlace) return;
+      if (isFavorite(selectedPlace)) {
+        favoritePlaces = favoritePlaces.filter(item =>
+          !(Math.abs(Number(item.latitude) - Number(selectedPlace.latitude)) < 0.0001 &&
+            Math.abs(Number(item.longitude) - Number(selectedPlace.longitude)) < 0.0001)
+        );
+      } else {
+        favoritePlaces.push({
+          name: selectedPlace.name,
+          admin1: selectedPlace.admin1,
+          country: selectedPlace.country,
+          details: selectedPlace.details,
+          latitude: selectedPlace.latitude,
+          longitude: selectedPlace.longitude,
+          timezone: selectedPlace.timezone
+        });
+      }
+      saveFavorites();
+      renderFavorites();
+      elements.saveButton.setAttribute("aria-pressed", String(isFavorite(selectedPlace)));
+      elements.saveButton.textContent = isFavorite(selectedPlace) ? "★ Saved" : "☆ Add favorite";
+    }
+
+    // Draw favorite buttons and individual remove controls. Names are inserted as text, never HTML.
+    function renderFavorites() {
+      elements.favorites.replaceChildren();
+      if (favoritePlaces.length === 0) {
+        elements.favorites.hidden = true;
+        return;
+      }
+      elements.favorites.hidden = false;
+      const label = document.createElement("span");
+      label.className = "favorites-label";
+      label.textContent = "Favorites";
+      elements.favorites.append(label);
+
+      favoritePlaces.forEach(place => {
+        const wrapper = document.createElement("span");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "favorite-button";
+        button.textContent = place.name;
+        button.setAttribute("aria-current", String(selectedPlace ? isFavorite(place) && isFavorite(selectedPlace) && Math.abs(place.latitude - selectedPlace.latitude) < 0.0001 : false));
+        button.addEventListener("click", () => selectPlace(place));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-favorite";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Remove ${place.name} from favorites`);
+        remove.addEventListener("click", () => {
+          favoritePlaces = favoritePlaces.filter(item =>
+            !(Math.abs(Number(item.latitude) - Number(place.latitude)) < 0.0001 &&
+              Math.abs(Number(item.longitude) - Number(place.longitude)) < 0.0001)
+          );
+          saveFavorites();
+          renderFavorites();
+          if (selectedPlace && isFavorite(selectedPlace)) {
+            elements.saveButton.setAttribute("aria-pressed", "true");
+            elements.saveButton.textContent = "★ Saved";
+          } else if (selectedPlace) {
+            elements.saveButton.setAttribute("aria-pressed", "false");
+            elements.saveButton.textContent = "☆ Add favorite";
+          }
+        });
+        wrapper.append(button, remove);
+        elements.favorites.append(wrapper);
+      });
+    }
+
+    // Refresh all temperature and wind values when the user changes units.
+    function changeUnit(unit) {
+      if (temperatureUnit === unit) return;
+      temperatureUnit = unit;
+      saveUnit();
+      updateUnitButtons();
+      if (selectedPlace) selectPlace(selectedPlace);
+    }
+
+    function updateUnitButtons() {
+      elements.fahrenheitButton.setAttribute("aria-pressed", String(temperatureUnit === "fahrenheit"));
+      elements.celsiusButton.setAttribute("aria-pressed", String(temperatureUnit === "celsius"));
+    }
+
+    // Connect the form, unit buttons, and favorite toggle to their user-initiated actions.
+    elements.searchForm.addEventListener("submit", event => {
+      event.preventDefault();
+      searchPlaces(elements.placeInput.value);
+    });
+    elements.saveButton.addEventListener("click", toggleFavorite);
+    elements.fahrenheitButton.addEventListener("click", () => changeUnit("fahrenheit"));
+    elements.celsiusButton.addEventListener("click", () => changeUnit("celsius"));
+
+    // Show saved favorites immediately, then load the first favorite when the app opens.
+    renderFavorites();
+    updateUnitButtons();
+    if (favoritePlaces.length > 0) {
+      selectPlace(favoritePlaces[0]);
+    }
+  </script>
+</body>
+</html>
