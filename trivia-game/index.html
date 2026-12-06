@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15121d">
+  <meta name="description" content="A quick, phone-friendly trivia game powered by Open Trivia DB.">
+  <title>Trivia Game</title>
+  <style>
+    /* v1.0 - Responsive, accessible styling for the trivia game. */
+    :root {
+      color-scheme: dark;
+      --bg: #100e16;
+      --panel: #1b1724;
+      --panel-2: #241e30;
+      --text: #f7f2fb;
+      --muted: #b9aec6;
+      --accent: #c25b82;
+      --accent-2: #8e5bd1;
+      --good: #78d6a0;
+      --bad: #ff9292;
+      --border: #40344e;
+      --focus: #f6c4dc;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 22px 14px 32px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(142,91,209,.18), transparent 42%),
+        radial-gradient(ellipse at 90% 20%, rgba(194,91,130,.14), transparent 38%),
+        var(--bg);
+      display: grid;
+      place-items: center;
+    }
+    button, input { font: inherit; }
+    .app { width: min(100%, 720px); }
+    header { text-align: center; margin-bottom: 22px; }
+    .eyebrow {
+      margin: 0 0 7px;
+      color: #d99ab7;
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 8vw, 4rem);
+      line-height: 1;
+      letter-spacing: -.055em;
+    }
+    h1 span { color: #d779a0; }
+    .subtitle { color: var(--muted); margin: 12px 0 0; }
+    .scorebar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .scorebox {
+      background: rgba(27,23,36,.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .scorebox strong { display: block; font-size: 1.45rem; }
+    .scorebox span { color: var(--muted); font-size: .75rem; }
+    .game-card {
+      background: linear-gradient(145deg, rgba(36,30,48,.98), rgba(25,21,33,.98));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: clamp(18px, 5vw, 32px);
+      box-shadow: 0 22px 70px rgba(0,0,0,.32);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .pill {
+      border: 1px solid #574465;
+      border-radius: 999px;
+      padding: 6px 11px;
+      color: #e7c4d7;
+      background: rgba(194,91,130,.1);
+      font-size: .78rem;
+      font-weight: 700;
+    }
+    .question {
+      font-size: clamp(1.25rem, 4.2vw, 1.8rem);
+      line-height: 1.42;
+      margin: 0 0 24px;
+      overflow-wrap: anywhere;
+    }
+    .field-label { display: block; font-weight: 700; margin-bottom: 9px; }
+    .answer-input {
+      width: 100%;
+      min-height: 54px;
+      padding: 13px 15px;
+      border-radius: 13px;
+      border: 1px solid #665574;
+      color: var(--text);
+      background: #130f1b;
+      outline: none;
+    }
+    .answer-input:focus-visible, button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+    .answer-input:disabled { opacity: .7; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      min-height: 49px;
+      border: 0;
+      border-radius: 13px;
+      padding: 12px 18px;
+      color: white;
+      background: linear-gradient(110deg, var(--accent), var(--accent-2));
+      font-weight: 800;
+      cursor: pointer;
+      flex: 1 1 180px;
+      transition: transform .15s ease, filter .15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary {
+      color: #eee5f4;
+      background: #342b40;
+      border: 1px solid #594967;
+    }
+    .feedback {
+      min-height: 58px;
+      margin-top: 17px;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: rgba(12,10,17,.55);
+      border: 1px solid #3d3348;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .feedback.success { color: var(--good); border-color: rgba(120,214,160,.45); }
+    .feedback.error { color: var(--bad); border-color: rgba(255,146,146,.45); }
+    .status {
+      min-height: 24px;
+      margin: 12px 2px 0;
+      color: #d8cadd;
+      font-size: .9rem;
+    }
+    .footer {
+      margin: 16px 6px 0;
+      color: #a99db5;
+      font-size: .78rem;
+      line-height: 1.55;
+      text-align: center;
+    }
+    .footer a { color: #e5a8c5; }
+    .hidden { display: none !important; }
+    @media (max-width: 420px) {
+      body { padding: 18px 11px 24px; }
+      .scorebar { gap: 7px; }
+      .scorebox { padding: 10px 5px; }
+      .scorebox strong { font-size: 1.25rem; }
+      .scorebox span { font-size: .68rem; }
+      .actions { flex-direction: column; }
+      button { width: 100%; flex-basis: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <p class="eyebrow">Think fast · Have fun</p>
+      <h1>TRIVIA <span>GAME</span></h1>
+      <p class="subtitle">One question at a time. How many can you get right?</p>
+    </header>
+
+    <section class="scorebar" aria-label="Your game statistics">
+      <div class="scorebox"><strong id="score">0</strong><span>Correct</span></div>
+      <div class="scorebox"><strong id="played">0</strong><span>Answered</span></div>
+      <div class="scorebox"><strong id="percent">0%</strong><span>Accuracy</span></div>
+    </section>
+
+    <section class="game-card" aria-labelledby="question-heading">
+      <div class="meta">
+        <span class="pill" id="category">Ready to play</span>
+        <span class="pill" id="difficulty">Press for a question</span>
+      </div>
+      <h2 class="question" id="question-heading">Ready for a challenge?</h2>
+
+      <form id="answer-form" novalidate>
+        <label class="field-label" for="answer">Your answer</label>
+        <input class="answer-input" id="answer" name="answer" type="text"
+          autocomplete="off" autocapitalize="sentences" spellcheck="false"
+          placeholder="Type your answer here…" aria-describedby="feedback" disabled>
+        <div class="actions">
+          <button id="check-button" type="submit" disabled>Check answer ↵</button>
+          <button id="next-button" class="secondary" type="button">Get a question</button>
+        </div>
+      </form>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        Press “Get a question” when you're ready.
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <p class="footer">
+      Only a question request is sent to Open Trivia DB. Your answers and score stay on this device.<br>
+      Trivia questions provided by <a href="https://opentdb.com/" target="_blank" rel="noopener noreferrer">Open Trivia DB</a>.
+    </p>
+  </main>
+
+  <script>
+    /*
+      Trivia Game
+      v1.0 - Initial build
+
+      External libraries: None. This app uses vanilla JavaScript only.
+
+      Editable game settings are kept together below. The app requests one
+      question only when the player presses the "Get a question" button.
+    */
+
+    /* ---------------------------------------------------------------
+       EDITABLE SETTINGS
+       Change these values if you want to adjust the game's defaults.
+       --------------------------------------------------------------- */
+    const GAME_SETTINGS = {
+      questionCount: 1,
+      apiUrl: "https://opentdb.com/api.php",
+      storagePrefix: "trivia-game-",
+      scoreKey: "trivia-game-score",
+      playedKey: "trivia-game-played"
+    };
+
+    /* ---------------------------------------------------------------
+       COMMON HTML ENTITIES
+       Open Trivia DB encodes some punctuation and accented characters.
+       This small decoder turns those sequences into ordinary text. It
+       never inserts API content into the page as HTML.
+       --------------------------------------------------------------- */
+    const HTML_ENTITIES = {
+      amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ",
+      rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“",
+      ndash: "–", mdash: "—", hellip: "…", trade: "™", copy: "©",
+      reg: "®", deg: "°", euro: "€", pound: "£", yen: "¥",
+      eacute: "é", Eacute: "É", aacute: "á", Aacute: "Á",
+      iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ",
+      Ntilde: "Ñ",uuml: "ü", Uuml: "Ü", ouml: "ö", Ouml: "Ö",
+      auml: "ä", Auml: "Ä", szlig: "ß", ccedil: "ç", Ccedil: "Ç",
+      agrave: "à", egrave: "è", icirc: "î", ocirc: "ô",
+      bull: "•", times: "×", divide: "÷"
+    };
+
+    function decodeApiText(value) {
+      // Convert named entities from our safe lookup table.
+      let text = String(value ?? "").replace(/&([a-zA-Z]+);/g, (match, name) => {
+        return Object.prototype.hasOwnProperty.call(HTML_ENTITIES, name)
+          ? HTML_ENTITIES[name] : match;
+      });
+
+      // Convert numeric decimal and hexadecimal character references.
+      text = text.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (match, number) => {
+        const codePoint = number[0].toLowerCase() === "x"
+          ? parseInt(number.slice(1), 16)
+          : parseInt(number, 10);
+        if (!Number.isInteger(codePoint) || codePoint < 0 ||
+            codePoint > 0x10FFFF || (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+          return match;
+        }
+        return String.fromCodePoint(codePoint);
+      });
+      return text;
+    }
+
+    /* ---------------------------------------------------------------
+       PAGE ELEMENTS
+       Keep references to the visible parts of the game so the functions
+       below can update them without repeatedly searching the document.
+       --------------------------------------------------------------- */
+    const scoreElement = document.getElementById("score");
+    const playedElement = document.getElementById("played");
+    const percentElement = document.getElementById("percent");
+    const categoryElement = document.getElementById("category");
+    const difficultyElement = document.getElementById("difficulty");
+    const questionElement = document.getElementById("question-heading");
+    const answerInput = document.getElementById("answer");
+    const answerForm = document.getElementById("answer-form");
+    const checkButton = document.getElementById("check-button");
+    const nextButton = document.getElementById("next-button");
+    const feedbackElement = document.getElementById("feedback");
+    const statusElement = document.getElementById("status");
+
+    /* ---------------------------------------------------------------
+       GAME STATE AND SAVED SCORE
+       Only the score and number of answered questions are saved. The
+       localStorage keys all begin with "trivia-game-" as requested.
+       --------------------------------------------------------------- */
+    let currentQuestion = null;
+    let questionHasBeenAnswered = false;
+    let isLoading = false;
+
+    function readSavedNumber(key) {
+      // localStorage can be unavailable in some private/browser contexts,
+      // so read it safely and fall back to zero if anything goes wrong.
+      try {
+        const value = Number.parseInt(localStorage.getItem(key) ?? "0", 10);
+        return Number.isFinite(value) && value >= 0 ? value : 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    let score = readSavedNumber(GAME_SETTINGS.scoreKey);
+    let played = readSavedNumber(GAME_SETTINGS.playedKey);
+
+    function saveStats() {
+      // Save the latest totals on this device only. No score data is sent
+      // to Open Trivia DB or to any other server.
+      try {
+        localStorage.setItem(GAME_SETTINGS.scoreKey, String(score));
+        localStorage.setItem(GAME_SETTINGS.playedKey, String(played));
+      } catch (error) {
+        statusElement.textContent = "Your browser could not save this score.";
+      }
+    }
+
+    function updateStats() {
+      // Keep the three visible statistics in sync with the saved totals.
+      scoreElement.textContent = String(score);
+      playedElement.textContent = String(played);
+      const accuracy = played === 0 ? 0 : Math.round((score / played) * 100);
+      percentElement.textContent = accuracy + "%";
+    }
+
+    function showFeedback(message, kind = "") {
+      // textContent displays API-derived text literally and safely.
+      feedbackElement.textContent = message;
+      feedbackElement.className = "feedback" + (kind ? " " + kind : "");
+    }
+
+    function setLoading(loading) {
+      // Prevent repeated requests while one question is being downloaded.
+      isLoading = loading;
+      nextButton.disabled = loading;
+      checkButton.disabled = loading || !currentQuestion || questionHasBeenAnswered;
+      nextButton.textContent = loading ? "Loading…" : (currentQuestion ? "Next question" : "Get a question");
+      if (loading) {
+        statusElement.textContent = "Hang tight! Trivia on its way!";
+      }
+    }
+
+    /* ---------------------------------------------------------------
+       FETCH A QUESTION
+       The API receives only the request for one trivia question. This
+       function runs only after the player activates the button.
+       --------------------------------------------------------------- */
+    async function getQuestion() {
+      if (isLoading) return;
+
+      currentQuestion = null;
+      questionHasBeenAnswered = false;
+      answerInput.value = "";
+      answerInput.disabled = true;
+      checkButton.disabled = true;
+      questionElement.textContent = "Finding your next challenge…";
+      categoryElement.textContent = "Loading";
+      difficultyElement.textContent = "Please wait";
+      showFeedback("Hang tight! Trivia on its way!");
+      statusElement.textContent = "";
+      setLoading(true);
+
+      try {
+        const requestUrl = new URL(GAME_SETTINGS.apiUrl);
+        requestUrl.searchParams.set("amount", String(GAME_SETTINGS.questionCount));
+        // Leave the encoding parameter out: Open Trivia DB uses its default
+        // HTML-entity encoding when no supported encoding option is requested.
+
+        const response = await fetch(requestUrl.toString(), {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          throw new Error("The trivia service returned an error.");
+        }
+
+        const data = await response.json();
+
+        // Open Trivia DB uses response_code 0 when it found a question.
+        if (data.response_code === 1 || !Array.isArray(data.results) || data.results.length === 0) {
+          questionElement.textContent = "No question this time.";
+          categoryElement.textContent = "No trivia";
+          difficultyElement.textContent = "Try again";
+          showFeedback("uh-oh, we ran out of trivia. Impossible!");
+          statusElement.textContent = "";
+          return;
+        }
+
+        if (data.response_code !== 0) {
+          // Give a useful message for the API's documented response codes.
+          const apiMessages = {
+            2: "The trivia request was rejected. Please try again.",
+            3: "The trivia session token was not found. Please try again.",
+            4: "The trivia service has no more questions available right now. Try again.",
+            5: "The trivia service is receiving too many requests. Wait a moment and try again."
+          };
+          throw new Error(apiMessages[data.response_code] ||
+            "The trivia service could not provide a question.");
+        }
+
+        const raw = data.results[0];
+        currentQuestion = {
+          category: decodeApiText(raw.category),
+          difficulty: decodeApiText(raw.difficulty),
+          question: decodeApiText(raw.question),
+          correctAnswer: decodeApiText(raw.correct_answer),
+          acceptedAnswers: [raw.correct_answer, ...(raw.incorrect_answers || [])]
+            .map(decodeApiText)
+        };
+
+        // All API-provided content is inserted as plain text, never HTML.
+        categoryElement.textContent = currentQuestion.category;
+        difficultyElement.textContent =
+          currentQuestion.difficulty.charAt(0).toUpperCase() +
+          currentQuestion.difficulty.slice(1);
+        questionElement.textContent = currentQuestion.question;
+        answerInput.disabled = false;
+        checkButton.disabled = false;
+        nextButton.textContent = "Next question";
+        showFeedback("Type your answer, then press Enter or tap Check answer.");
+        answerInput.focus();
+      } catch (error) {
+        currentQuestion = null;
+        questionElement.textContent = "We couldn't reach the trivia vault.";
+        categoryElement.textContent = "Connection issue";
+        difficultyElement.textContent = "Try again";
+        showFeedback(error.message && error.message !== "Failed to fetch"
+          ? error.message
+          : "The trivia service can't be reached right now. Check your connection and try again.");
+        statusElement.textContent = "";
+      } finally {
+        setLoading(false);
+        if (!currentQuestion) {
+          nextButton.textContent = "Try again";
+        }
+      }
+    }
+
+    /* ---------------------------------------------------------------
+       ANSWER CHECKING
+       Compare the typed response with the correct answer. Comparison
+       ignores letter case, extra spaces, and punctuation at the edges.
+       Only local totals are updated; the answer is never transmitted.
+       --------------------------------------------------------------- */
+    function normalizeAnswer(value) {
+      return String(value)
+        .trim()
+        .toLocaleLowerCase()
+        .replace(/[.!?,;:]+$/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function checkAnswer(event) {
+      event.preventDefault();
+
+      if (!currentQuestion || questionHasBeenAnswered || isLoading) return;
+
+      const typedAnswer = answerInput.value.trim();
+      if (!typedAnswer) {
+        showFeedback("Type an answer first, then press Enter.", "error");
+        answerInput.focus();
+        return;
+      }
+
+      const isCorrect =
+        normalizeAnswer(typedAnswer) === normalizeAnswer(currentQuestion.correctAnswer);
+
+      questionHasBeenAnswered = true;
+      played += 1;
+
+      if (isCorrect) {
+        score += 1;
+        showFeedback("Correct! Nice work. 🎉", "success");
+      } else {
+        showFeedback("Not quite! The correct answer is: " + currentQuestion.correctAnswer, "error");
+      }
+
+      answerInput.disabled = true;
+      checkButton.disabled = true;
+      saveStats();
+      updateStats();
+      nextButton.focus();
+    }
+
+    /* ---------------------------------------------------------------
+       BUTTON EVENTS
+       A question is requested only from an explicit button press.
+       Submitting the answer form with Enter checks the typed answer.
+       --------------------------------------------------------------- */
+    nextButton.addEventListener("click", getQuestion);
+    answerForm.addEventListener("submit", checkAnswer);
+
+    // Show saved statistics immediately when the page opens.
+    updateStats();
+  </script>
+</body>
+</html>
